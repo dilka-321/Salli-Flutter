@@ -2,26 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
 
 import '../core/round7.dart';
+import '../platform/biometric_io.dart' if (dart.library.js_interop) '../platform/biometric_web.dart';
 import '../core/store.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+export '../platform/biometric_io.dart' if (dart.library.js_interop) '../platform/biometric_web.dart' show tryBiometric;
+
 /// Root navigator (used to put the lock screen above whatever page is open).
 final rootNavKey = GlobalKey<NavigatorState>();
-
-/// Try fingerprint / face unlock. Returns true when it succeeded.
-Future<bool> tryBiometric(String reason) async {
-  try {
-    final la = LocalAuthentication();
-    if (!await la.isDeviceSupported()) return false;
-    return await la.authenticate(localizedReason: reason, options: const AuthenticationOptions(stickyAuth: true));
-  } catch (_) {
-    return false;
-  }
-}
 
 /// Branded background used by the lock screen and the app-switcher privacy cover.
 class _Brand extends StatelessWidget {

@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -775,12 +775,15 @@ Future<String> _shrinkImage(Uint8List bytes) async {
     final raw = await im.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (raw == null) throw 'x';
     final rgba = raw.buffer.asUint8List();
-    final jpg = await Isolate.run(() => img.encodeJpg(img.Image.fromBytes(width: tw, height: th, bytes: rgba.buffer, numChannels: 4), quality: 72));
+    final jpg = await compute(_encodeJpg, <Object>[tw, th, rgba]); // background isolate on the phone; same thread on the web
     return 'data:image/jpeg;base64,${base64Encode(jpg)}';
   } catch (_) {
     return 'data:image/jpeg;base64,${base64Encode(bytes)}';
   }
 }
+
+Uint8List _encodeJpg(List<Object> a) =>
+    img.encodeJpg(img.Image.fromBytes(width: a[0] as int, height: a[1] as int, bytes: (a[2] as Uint8List).buffer, numChannels: 4), quality: 72);
 
 /// "Select Spending Plan" sheet: search, plan cards and a None button. Returns the id, '' for none, null when closed.
 Future<String?> _pickPlanSheet(BuildContext context, String? current) {

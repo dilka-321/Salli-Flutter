@@ -1,50 +1,23 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../platform/files_io.dart' if (dart.library.js_interop) '../platform/files_web.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Share a file to another app (Gmail, Drive, WhatsApp…).
-Future<void> shareBytes(Uint8List bytes, String name, String mime, {String? subject, String? text}) async {
-  final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/$name');
-  await f.writeAsBytes(bytes, flush: true);
-  await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: mime, name: name)], subject: subject, text: text));
-}
-
-/// Let the person choose where to save the file on the phone (Downloads, Drive…). Returns false when cancelled.
-Future<bool> saveBytes(Uint8List bytes, String name) async {
-  final path = await FilePicker.platform.saveFile(dialogTitle: 'Save $name', fileName: name, bytes: bytes);
-  return path != null;
-}
+export '../platform/files_io.dart' if (dart.library.js_interop) '../platform/files_web.dart' show shareBytes, saveBytes, keepAutoBackup;
 
 /// Pick a text file (e.g. a backup) and return its contents, or null when cancelled.
 Future<String?> pickTextFile() async {
   final r = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
   final f = r?.files.firstOrNull;
   if (f == null) return null;
-  final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
+  final bytes = f.bytes ?? await readPathBytes(f.path);
   if (bytes == null) return null;
   return utf8.decode(bytes, allowMalformed: true);
-}
-
-/// Keeps the last few automatic backups inside the app's own storage.
-Future<void> keepAutoBackup(String json, String name) async {
-  final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/Backups');
-  if (!await dir.exists()) await dir.create(recursive: true);
-  await File('${dir.path}/$name').writeAsString(json, flush: true);
-  final files = dir.listSync().whereType<File>().toList()..sort((a, b) => b.path.compareTo(a.path));
-  for (final f in files.skip(5)) {
-    try {
-      await f.delete();
-    } catch (_) {}
-  }
 }
 
 /// "Save to phone" / "Share to an app" chooser for one file.

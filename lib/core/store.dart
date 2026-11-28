@@ -55,7 +55,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   // ---------------------------------------------------------------- start-up
   Future<void> start() async {
     WidgetsBinding.instance.addObserver(this);
-    sb.auth.onAuthStateChange.listen((e) {
+    sb.auth.onAuthStateChange.listen(onError: (_) {}, (e) {
       if (e.event == AuthChangeEvent.signedOut) {
         user = null;
         phase = Phase.signedOut;
@@ -67,12 +67,38 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     });
     final session = sb.auth.currentSession;
     if (session == null) {
+      // Offline with no usable session: open the data saved on this device for the last signed-in user.
+      final last = prefs.getString(_lastUserKey);
+      if (last != null && !await _online()) {
+        try {
+          user = User.fromJson(Map<String, dynamic>.from(jsonDecode(last)));
+        } catch (_) {
+          user = null;
+        }
+        if (user != null && prefs.getString(_dataKey) != null) {
+          await _afterSignIn();
+          return;
+        }
+        user = null;
+      }
       phase = Phase.signedOut;
       notifyListeners();
       return;
     }
     user = session.user;
     await _afterSignIn();
+  }
+
+  static const _lastUserKey = 'salli.flutter.lastUser';
+
+  /// Quick internet check (used only when deciding whether to work offline).
+  Future<bool> _online() async {
+    try {
+      await sb.from('profiles').select('user_id').limit(1).timeout(const Duration(seconds: 4));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -115,6 +141,23 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _afterSignIn() async {
     phase = Phase.loading;
     notifyListeners();
+    try {
+      if (user != null) await prefs.setString(_lastUserKey, jsonEncode(user!.toJson()));
+    } catch (_) {}
+    // Works offline: an approved profile saved on this device opens the app straight away;
+    // the profile is refreshed from the cloud in the background.
+    final cachedRaw = prefs.getString(_profileKey);
+    if (cachedRaw != null) {
+      try {
+        final c = Map<String, dynamic>.from(jsonDecode(cachedRaw));
+        if (c['status'] == 'approved' && !(c['role'] == 'user' && c['profile_completed'] != true)) {
+          profile = c;
+          unawaited(_refreshProfile());
+          await _openWorkspace();
+          return;
+        }
+      } catch (_) {}
+    }
     J? prof;
     try {
       for (var i = 0; i < 4 && prof == null; i++) {
@@ -156,6 +199,26 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     await _openWorkspace();
   }
 
+  /// Background profile refresh (offline-first start). Moves to the right screen if the account status changed.
+  Future<void> _refreshProfile() async {
+    try {
+      final r = await sb
+          .from('profiles')
+          .select('user_id,email,role,status,created_at,full_name,phone,country,profile_completed')
+          .eq('user_id', user!.id)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 10));
+      if (r == null) return;
+      final prof = Map<String, dynamic>.from(r);
+      await prefs.setString(_profileKey, jsonEncode(prof));
+      profile = prof;
+      if (prof['status'] != 'approved') {
+        phase = prof['status'] == 'rejected' ? Phase.rejected : Phase.pending;
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
   Future<void> _openWorkspace() async {
     J? local;
     J meta = {};
@@ -165,6 +228,18 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       final m = prefs.getString(_metaKey);
       if (m != null) meta = Map<String, dynamic>.from(jsonDecode(m));
     } catch (_) {}
+    if (local != null) {
+      // Offline-first: open the data saved on this device immediately, then check the cloud in the background.
+      data = local;
+      dirty = meta['dirty'] == true;
+      lastRemoteAt = meta['lastSyncedRemoteAt'] as String?;
+      ensureShape();
+      phase = Phase.ready;
+      syncStatus = dirty ? 'Sync pending' : 'Saved on this device';
+      notifyListeners();
+      unawaited(_reconcileRemote(meta['lastSyncedRemoteAt'] as String?));
+      return;
+    }
     J? remote;
     bool offline = false;
     try {
@@ -220,6 +295,43 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     syncStatus = offline ? 'Offline · saved on this phone' : (dirty ? 'Sync pending' : 'Synced');
     notifyListeners();
     if (dirty && !offline) syncNow();
+  }
+
+  /// After an offline-first start: compare with the cloud copy (same rules as before, just not blocking the start).
+  Future<void> _reconcileRemote(String? baseline) async {
+    J? remote;
+    try {
+      final r = await sb.from('user_data').select('data,updated_at').eq('user_id', user!.id).maybeSingle().timeout(const Duration(seconds: 12));
+      if (r != null) remote = Map<String, dynamic>.from(r);
+    } catch (_) {
+      syncStatus = 'Offline · saved on this device';
+      notifyListeners();
+      return;
+    }
+    if (phase != Phase.ready) return;
+    if (remote == null) {
+      if (dirty) syncNow();
+      return;
+    }
+    if (dirty) {
+      if (baseline != null && _newer(remote['updated_at'], baseline)) {
+        conflictRemote = remote;
+        phase = Phase.conflict;
+        notifyListeners();
+        return;
+      }
+      lastRemoteAt = remote['updated_at'];
+      syncNow(); // unsynced changes on this device win over an unchanged cloud copy
+      return;
+    }
+    if (lastRemoteAt == null || _newer(remote['updated_at'], lastRemoteAt!)) {
+      data = _asMap(remote['data']);
+      lastRemoteAt = remote['updated_at'];
+      ensureShape();
+      await _writeLocal();
+    }
+    syncStatus = 'Synced';
+    notifyListeners();
   }
 
   J _asMap(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : newUserData('');
@@ -392,6 +504,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await sb.auth.signOut();
     } catch (_) {}
+    await prefs.remove(_lastUserKey);
     user = null;
     data = {};
     unlocked = false;

@@ -14,7 +14,10 @@ import 'ui/widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseKey);
+  try {
+    // never let a slow / missing connection hold the app at a blank screen (works offline)
+    await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseKey).timeout(const Duration(seconds: 8));
+  } catch (_) {}
   final prefs = await SharedPreferences.getInstance();
   final store = AppStore(prefs);
   runApp(SalliApp(store: store));

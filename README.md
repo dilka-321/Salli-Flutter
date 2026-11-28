@@ -10,7 +10,14 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.3.2 (this version)
+## 2.4.0 (this version)
+- **iPhone / web version:** the same app now also builds as a web app and is published on GitHub Pages at `https://<your-github-user>.github.io/Salli-Flutter/`. On iPhone open it in **Safari → Share → Add to Home Screen** and it opens full screen like an app, with its own icon. Same sign-in and same cloud data as the Android app.
+  - One-time setup: GitHub repo → **Settings → Pages → Build and deployment → Source: GitHub Actions**. (GitHub Pages needs a public repo on the free plan.)
+  - Not available in the browser (phone-app only): fingerprint unlock (the PIN still works), phone notification-panel reminders (the in-app bell list still works) and the automatic backup copies. "Save to phone" downloads the file; "Share to an app" opens the iPhone share sheet.
+- **Works offline (Android and iPhone):** the app now opens straight away with the data saved on the device — no waiting for the internet — and checks the cloud in the background. Changes made offline are kept and synced when you're back online. If the sign-in has expired while offline, your saved data still opens. The web app keeps its files on the iPhone so it opens without internet after the first visit.
+- **Build file:** `.github/workflows/build-apk.yml` now has a second, separate job ("web") for the iPhone version. The Android APK job is unchanged and runs on its own, so the web job can never stop the APK.
+
+## 2.3.2
 - **Lending amounts are exact on the dashboard:** a lending settlement (cash or against expenses) now shows exactly the amount you typed — e.g. Rs 20,000.00, not Rs 19,999.98. It's worked out from the amount entered, not from the account amount (which is rounded to cents in the account's currency). Existing entries are corrected too.
 
 ## 2.3.1

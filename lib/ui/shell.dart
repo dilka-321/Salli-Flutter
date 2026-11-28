@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'budget_screens.dart';
 import 'card_screen.dart';
 import 'due_soon.dart';
-import 'phone_notify.dart';
+import 'phone_notify.dart' if (dart.library.js_interop) '../platform/phone_notify_web.dart';
 import 'productivity_screens.dart';
 import 'quick_tx.dart';
 import 'settings_screen.dart';
