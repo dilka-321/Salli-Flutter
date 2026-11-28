@@ -1,4 +1,4 @@
-name: Build Salli native APK
+name: Build Salli native APK + iPhone web app
 
 on:
   push:
@@ -137,3 +137,88 @@ jobs:
         with:
           name: Salli-native-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+  # ---------------------------------------------------------------- iPhone / browser version (GitHub Pages)
+  # Builds the same app for the web and publishes it at https://<your-user>.github.io/<repo>/
+  # Runs separately from the APK build above, so it can never stop the APK from being built.
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build web app
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Offline support (service worker)
+        run: |
+          python3 - <<'PY'
+          import os, hashlib, json
+          root = 'build/web'
+          old = os.path.join(root, 'flutter_service_worker.js')
+          if os.path.exists(old):
+              os.remove(old)
+          files, h = [], hashlib.sha256()
+          for d, _, fs in os.walk(root):
+              for f in sorted(fs):
+                  p = os.path.join(d, f)
+                  rel = os.path.relpath(p, root).replace(os.sep, '/')
+                  if rel == 'salli_sw.js' or rel.endswith('.map') or rel.startswith('canvaskit/chromium/') or '/skwasm' in '/' + rel:
+                      continue
+                  files.append('./' + rel)
+                  h.update(rel.encode()); h.update(open(p, 'rb').read())
+          files.sort()
+          ver = h.hexdigest()[:12]
+          sw = """// Salli offline support: keeps the app files on the device so it opens without internet.
+          const CACHE = 'salli-%s';
+          const CORE = %s;
+          const CDN = ['www.gstatic.com', 'fonts.gstatic.com', 'fonts.googleapis.com'];
+          self.addEventListener('install', (e) => {
+            e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('salli-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+          });
+          self.addEventListener('fetch', (e) => {
+            const req = e.request;
+            if (req.method !== 'GET') return;
+            const url = new URL(req.url);
+            const same = url.origin === self.location.origin;
+            if (req.mode === 'navigate') {
+              // newest page when online, saved page when offline
+              e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put('./index.html', c)); return r; })
+                .catch(() => caches.match('./index.html').then((r) => r || caches.match('./'))));
+              return;
+            }
+            if (!same && !CDN.includes(url.hostname)) return; // live data (Supabase, exchange rates) is never cached
+            e.respondWith(caches.match(req, { ignoreSearch: same }).then((hit) => hit || fetch(req).then((res) => {
+              if (res.ok || res.type === 'opaque') { const c = res.clone(); caches.open(CACHE).then((x) => x.put(req, c)); }
+              return res;
+            })));
+          });
+          """ % (ver, json.dumps(files))
+          sw = '\n'.join(l[10:] if l.startswith('          ') else l for l in sw.split('\n'))
+          open(os.path.join(root, 'salli_sw.js'), 'w').write(sw)
+          open(os.path.join(root, '.nojekyll'), 'w').write('')
+          print('cached files:', len(files), 'version', ver)
+          PY
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
