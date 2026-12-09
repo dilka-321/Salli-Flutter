@@ -10,9 +10,12 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.4.0 (this version)
+## 2.4.1 (this version)
+- **Transfers between currencies — reference rate:** the exchange-rate card now has **"Reference rate for gain / loss (optional)"**. Type the rate you want the result measured against (e.g. the rate you bought the money at). The exchange gain / loss = amount received at your bank rate − amount at the reference rate, and is booked as before ("Exchange Gain" income / "Exchange Loss" expense in the receiving account). Leave it blank to use the app rate, exactly as before. The ⇄ button flips both rates; editing a transfer keeps its reference rate; the transfer list shows "Ref …".
+
+## 2.4.0
 - **iPhone / web version:** the same app now also builds as a web app and is published on GitHub Pages at `https://<your-github-user>.github.io/Salli-Flutter/`. On iPhone open it in **Safari → Share → Add to Home Screen** and it opens full screen like an app, with its own icon. Same sign-in and same cloud data as the Android app.
-  - One-time setup: GitHub repo → **Settings → Pages → Build and deployment → Source: GitHub Actions**. (GitHub Pages needs a public repo on the free plan.)
+  - One-time setup (after the first web build has run): GitHub repo → **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: gh-pages / (root) → Save**. (GitHub Pages needs a public repo on the free plan.)
   - Not available in the browser (phone-app only): fingerprint unlock (the PIN still works), phone notification-panel reminders (the in-app bell list still works) and the automatic backup copies. "Save to phone" downloads the file; "Share to an app" opens the iPhone share sheet.
 - **Works offline (Android and iPhone):** the app now opens straight away with the data saved on the device — no waiting for the internet — and checks the cloud in the background. Changes made offline are kept and synced when you're back online. If the sign-in has expired while offline, your saved data still opens. The web app keeps its files on the iPhone so it opens without internet after the first visit.
 - **Build file:** `.github/workflows/build-apk.yml` now has a second, separate job ("web") for the iPhone version. The Android APK job is unchanged and runs on its own, so the web job can never stop the APK.

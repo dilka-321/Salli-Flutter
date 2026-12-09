@@ -11,7 +11,10 @@ extension Round2Ops on AppStore {
   bool fxStrong(String a, String b) => rates.rateOf(a, b) >= 1;
 
   /// Same as the web app's doTransfer. [rate] = to-currency per 1 from-currency typed by the user (0 = app rate).
+  /// [refRate] = the reference rate (to-currency per 1 from-currency) the exchange gain / loss is measured
+  /// against — e.g. the rate you bought the money at. 0 = the app rate.
   void doTransfer({
+    double refRate = 0,
     required String from,
     required String to,
     required double amount,
@@ -25,20 +28,22 @@ extension Round2Ops on AppStore {
   }) {
     final fa = acc(from)!, ta = acc(to)!;
     final fc = '${fa['currency']}', tc = '${ta['currency']}';
-    final toAmt = round2(conv(amount, fc, tc));
+    final toAmt = fc != tc && refRate > 0 ? round2(amount * refRate) : round2(conv(amount, fc, tc));
     final g = group ?? uid();
     final tm = time ?? nowTime();
     final o = <String, dynamic>{'id': uid(), 'type': 'expense', 'kind': 'transfer_out', 'accId': from, 'amount': round2(amount), 'date': date, 'time': tm, 'note': note, 'tags': <dynamic>[], 'group': g, 'peer': to};
     final i = <String, dynamic>{'id': uid(), 'type': 'income', 'kind': 'transfer_in', 'accId': to, 'amount': toAmt, 'date': date, 'time': tm, 'note': note, 'tags': <dynamic>[], 'group': g, 'peer': from};
     o['pair'] = i['id'];
     i['pair'] = o['id'];
+    if (fc != tc && refRate > 0) o['refRate'] = refRate;
     _tx..add(o)..add(i);
     if (fc != tc && rate > 0) {
       final real = round2(amount * rate), diff = round2(real - toAmt);
       o['fxRate'] = rate;
       o['fxDir'] = dir;
       o['appRate'] = rates.rateOf(fc, tc);
-      final q = dir == 'rev' ? '1 $tc = ${(1 / rate).toStringAsFixed(4)} $fc' : '1 $fc = ${rate.toStringAsFixed(4)} $tc';
+      final q0 = dir == 'rev' ? '1 $tc = ${(1 / rate).toStringAsFixed(4)} $fc' : '1 $fc = ${rate.toStringAsFixed(4)} $tc';
+      final q = refRate > 0 ? '$q0 vs reference ${dir == 'rev' ? '1 $tc = ${(1 / refRate).toStringAsFixed(4)} $fc' : '1 $fc = ${refRate.toStringAsFixed(4)} $tc'}' : q0;
       if (diff.abs() >= 0.01) {
         _tx.add({
           'id': uid(),
@@ -74,9 +79,10 @@ extension Round2Ops on AppStore {
     String note = '',
     double rate = 0,
     String dir = 'fwd',
+    double refRate = 0,
   }) {
     if (editGroup != null) _tx.removeWhere((t) => t is Map && t['group'] == editGroup);
-    doTransfer(from: from, to: to, amount: amount, fee: fee, date: date, note: note, rate: rate, dir: dir, group: editGroup, time: editTime);
+    doTransfer(from: from, to: to, amount: amount, fee: fee, date: date, note: note, rate: rate, dir: dir, group: editGroup, time: editTime, refRate: refRate);
     commit();
   }
 

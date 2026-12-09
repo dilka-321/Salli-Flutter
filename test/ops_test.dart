@@ -45,6 +45,19 @@ void main() {
     expect(s.txns, isEmpty);
   });
 
+  test('exchange gain / loss is measured against the reference rate when one is entered', () {
+    // sent 100 MVR, bank gave 20 LKR per MVR; bought those MVR at 19 LKR → gain 100 LKR
+    s.doTransfer(from: 'mv', to: 'lk', amount: 100, date: '2026-11-08', rate: 20, refRate: 19);
+    final inn = s.txns.firstWhere((t) => t['kind'] == 'transfer_in');
+    expect(inn['amount'], 1900);
+    final g = s.txns.firstWhere((t) => t['kind'] == 'fx_gain');
+    expect(g['amount'], 100);
+    expect(s.accBal(s.acc('lk')!), 2000);
+    // bank rate below the reference → loss
+    s.doTransfer(from: 'mv', to: 'lk', amount: 100, date: '2026-11-08', rate: 18, refRate: 19);
+    expect(s.txns.where((t) => t['kind'] == 'fx_loss').single['amount'], 100);
+  });
+
   test('credit card add + available correction', () {
     s.saveCard(name: 'Visa', currency: 'LKR', limit: 150000, available: 120000, billingDay: 11, dueDay: 26, interest: 28, minPay: 5, includeCredit: true);
     final c = s.cards.first;

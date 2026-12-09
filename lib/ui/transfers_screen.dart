@@ -107,6 +107,8 @@ class _TransferCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text.rich(TextSpan(style: TextStyle(color: p.muted, fontSize: 12.5), children: [
               TextSpan(text: 'My rate ${dir == 'rev' ? '1 $tc = ${(1 / rate).toStringAsFixed(4)} $fc' : '1 $fc = ${rate.toStringAsFixed(4)} $tc'}'),
+              if (toD(out['refRate']) > 0)
+                TextSpan(text: ' · Ref ${dir == 'rev' ? '1 $tc = ${(1 / toD(out['refRate'])).toStringAsFixed(4)} $fc' : '1 $fc = ${toD(out['refRate']).toStringAsFixed(4)} $tc'}'),
               if (fx != 0) TextSpan(text: ' · Exchange ${fx > 0 ? 'gain' : 'loss'} ${money(fx.abs(), tc)}', style: TextStyle(color: fx > 0 ? p.pos : p.neg)),
             ])),
           ),
@@ -149,6 +151,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
   final note = TextEditingController();
   final rateCtl = TextEditingController();
   final recvCtl = TextEditingController();
+  final refCtl = TextEditingController(); // reference rate for the gain / loss (same direction as the rate above)
   String date = today();
   String? dir; // fwd = "1 FROM = x TO", rev = "1 TO = x FROM"
   String? editGroup, editTime;
@@ -179,6 +182,11 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
         rateCtl.text = _num6(dir == 'rev' ? 1 / r : r);
         recvCtl.text = _num(round2(toD(inn['amount']) + s.transferFx(g)));
       }
+      final rf = toD(o['refRate']);
+      if (rf > 0) {
+        dir ??= '${o['fxDir'] ?? 'fwd'}';
+        refCtl.text = _num6(dir == 'rev' ? 1 / rf : rf);
+      }
     } else {
       from = widget.presetFrom ?? s.defaultAccId;
       to = widget.presetTo;
@@ -194,6 +202,13 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
   /// to-currency per 1 from-currency (0 when not typed)
   double _rate(String fc, String tc) {
     final v = _p(rateCtl);
+    if (v <= 0) return 0;
+    return _dir(fc, tc) == 'rev' ? 1 / v : v;
+  }
+
+  /// reference rate as to-currency per 1 from-currency (0 when not typed)
+  double _ref(String fc, String tc) {
+    final v = _p(refCtl);
     if (v <= 0) return 0;
     return _dir(fc, tc) == 'rev' ? 1 / v : v;
   }
@@ -283,6 +298,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       if ((isFrom ? from : to) != id) {
         rateCtl.clear();
         recvCtl.clear();
+        refCtl.clear();
         dir = null;
       }
       if (isFrom) {
@@ -313,6 +329,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       note: note.text.trim(),
       rate: cx ? _rate(fc, tc) : 0,
       dir: cx ? _dir(fc, tc) : 'fwd',
+      refRate: cx ? _ref(fc, tc) : 0,
     );
     Navigator.pop(context);
     toast(context, editGroup != null ? 'Transfer updated' : 'Transfer completed successfully');
@@ -332,8 +349,12 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     final qa = d == 'rev' ? tc : fc, qb = d == 'rev' ? fc : tc;
     final appQ = s.rates.rateOf(qa, qb);
     final appAmt = cx ? round2(s.conv(v, fc, tc)) : 0.0;
+    final rf = cx ? _ref(fc, tc) : 0.0;
+    // what the gain / loss is measured against: your reference rate if typed, else the app rate
+    final baseAmt = rf > 0 ? round2(v * rf) : appAmt;
+    final baseQ = rf > 0 ? (d == 'rev' ? 1 / rf : rf) : appQ;
     final real = r > 0 ? round2(v * r) : 0.0;
-    final diff = round2(real - appAmt);
+    final diff = round2(real - baseAmt);
 
     return Scaffold(
       appBar: AppBar(title: Text(editGroup != null ? 'Edit Transfer' : 'Transfer Between Accounts')),
@@ -349,6 +370,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
               to = x;
               rateCtl.clear();
               recvCtl.clear();
+              refCtl.clear();
               dir = null;
             }),
           ),
@@ -369,7 +391,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
         Padding(
           key: const ValueKey('appRateHint'),
           padding: EdgeInsets.only(top: cx && r <= 0 && v > 0 ? 6 : 0, left: 4),
-          child: cx && r <= 0 && v > 0 ? Text('≈ ${money(appAmt, tc)} at ${s.rates.rateOf(fc, tc).toStringAsFixed(4)}', style: TextStyle(color: p.pos, fontSize: 13)) : const SizedBox.shrink(),
+          child: cx && r <= 0 && v > 0 ? Text('≈ ${money(baseAmt, tc)} at ${(rf > 0 ? rf : s.rates.rateOf(fc, tc)).toStringAsFixed(4)}', style: TextStyle(color: p.pos, fontSize: 13)) : const SizedBox.shrink(),
         ),
         if (cx) ...[
           const SizedBox(height: 14),
@@ -385,8 +407,10 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                   label: Text('$qa  ⇄', style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
                   onPressed: () => setState(() {
                     final cur = _p(rateCtl);
+                    final cr = _p(refCtl);
                     dir = d == 'rev' ? 'fwd' : 'rev';
                     if (cur > 0) rateCtl.text = _num6(1 / cur);
+                    if (cr > 0) refCtl.text = _num6(1 / cr);
                   }),
                 ),
                 const Text('  =  '),
@@ -410,9 +434,27 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                 decoration: InputDecoration(labelText: 'Amount received in ${ta?['name'] ?? ''} ($tc)', hintText: v > 0 ? appAmt.toStringAsFixed(2) : '0.00'),
                 onChanged: (_) => setState(() => _syncFromRecv(fc, tc)),
               ),
+              const SizedBox(height: 16),
+              const Text('Reference rate for gain / loss (optional)', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('The rate to measure the exchange gain or loss against — e.g. the rate you bought the money at. Leave blank to use the app rate.', style: TextStyle(color: p.muted, fontSize: 12.5)),
+              const SizedBox(height: 10),
+              Row(children: [
+                Text('1 $qa  =  '),
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('refRateField'),
+                    controller: refCtl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(hintText: appQ.toStringAsFixed(4), isDense: true),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(qb, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
               if (r > 0 && v > 0) ...[
                 const SizedBox(height: 12),
-                _line(p, 'At app rate (1 $qa = ${appQ.toStringAsFixed(4)} $qb)', money(appAmt, tc)),
+                _line(p, '${rf > 0 ? 'At reference rate' : 'At app rate'} (1 $qa = ${baseQ.toStringAsFixed(4)} $qb)', money(baseAmt, tc)),
                 _line(p, 'At your rate', money(real, tc)),
                 if (diff.abs() >= 0.01) ...[
                   Divider(color: p.line),
