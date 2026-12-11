@@ -445,6 +445,8 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       final r = await sb.auth.signInWithPassword(email: email.trim(), password: password);
       user = r.user;
       message = null;
+      unlocked = true; // just proved who you are (password / Face ID) — don't ask for the PIN again
+
       await _afterSignIn();
       return null;
     } on AuthException catch (e) {

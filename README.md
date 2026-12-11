@@ -10,7 +10,20 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.5.0 (this version)
+## 2.6.0 (this version)
+- **iPhone app (IPA):** the build file now has a third, separate job **"ios"** that builds the real iPhone app on a Mac at GitHub and saves it as **Salli-iPhone-ipa** (inside: `Salli.ipa`). The APK and web jobs are unchanged and can't be stopped by it.
+  - **Get it:** Actions → the latest run → when the **ios** job is green (about 10–20 min) → **Artifacts → Salli-iPhone-ipa** → unzip → `Salli.ipa`.
+  - **Install it (Sideloadly, free, needs a Windows PC or Mac once):** install Sideloadly → connect the iPhone by cable (trust the computer) → drag `Salli.ipa` into Sideloadly → type your own Apple ID → **Start**. Then on the iPhone: **Settings → General → VPN & Device Management → your Apple ID → Trust**, and **Settings → Privacy & Security → Developer Mode → On** (restarts the phone). AltStore works the same way.
+  - With a free Apple ID the app must be re-signed every **7 days** (Sideloadly can refresh it automatically over Wi-Fi; your data stays). A paid Apple Developer account ($99/year) makes it last a year.
+  - It installs as **"Salli"** with the Salli icon, the same sign-in and the same cloud data as the Android and web apps.
+- **Face ID unlock:** Settings → **App Lock** on → **Face ID Unlock** on. Salli then opens with Face ID (the PIN is still the backup; after a few failed tries iPhone offers your phone passcode). The lock screen shows the Face ID symbol and "Unlock with Face ID". On Android it says Fingerprint as before.
+- **Sign in with Face ID:** on the sign-in page, **"Use Face ID to sign in next time"** is on by default — after your password is accepted, Face ID confirms once and the email + password are kept in the iPhone **Keychain** (Android: encrypted storage), on this phone only. After a sign-out the page shows **Sign in with Face ID** and asks for Face ID straight away. Turn it on or off any time in **Settings → Sign in with Face ID**. If the password is changed elsewhere, Salli forgets the saved one and asks for the password once.
+- **No PIN right after signing in:** signing in with your password or Face ID now opens the app directly instead of asking for the PIN as well.
+- **iPhone notifications:** due reminders now also work in the iPhone app (it asks once for permission).
+- **Automatic backups in the Files app (iPhone):** Files → On My iPhone → Salli → Backups.
+- **Build file:** Android job now sets Android 7.0 as the minimum (needed by the secure storage used for Face ID / fingerprint sign-in).
+
+## 2.5.0
 - **Settle a loan against the same person's lendings (and a lending against their loans):** on a loan, **Pay now** now asks **Cash payment** or **Settle against <person>'s lendings**; on a lending, **Receive Payment** has a third choice **Settle against <person>'s loans**. The person is matched by name (the loan's lender — or the loan name — and the lending name, ignoring capitals and spaces).
   - A breakdown sheet lists that person's open lendings / loans with the name and the remaining amount in its own currency. Pick one to open the settlement page, which shows both sides (you owe / they owe you), the amount to settle (with **Max**), and the balances after.
   - **Different currencies:** an exchange-rate row (⇄ flips the direction; blank = the agreed / app rate) and an optional **reference rate for gain / loss**, the same as transfers. The difference is booked as "Exchange Gain" income / "Exchange Loss" expense in the main currency, without changing any account balance.

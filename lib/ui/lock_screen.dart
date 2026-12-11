@@ -9,7 +9,7 @@ import '../core/store.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-export '../platform/biometric_io.dart' if (dart.library.js_interop) '../platform/biometric_web.dart' show tryBiometric;
+export '../platform/biometric_io.dart' if (dart.library.js_interop) '../platform/biometric_web.dart' show tryBiometric, biometricKind, biometricName, saveBioLogin, bioLoginEmail, readBioLogin, clearBioLogin;
 
 /// Root navigator (used to put the lock screen above whatever page is open).
 final rootNavKey = GlobalKey<NavigatorState>();
@@ -155,6 +155,79 @@ class _KeyboardRefresherState extends State<KeyboardRefresher> with WidgetsBindi
   Widget build(BuildContext context) => widget.child;
 }
 
+/// The phone's biometric kind ('face', 'finger' or ''), read once and shared by every screen.
+final ValueNotifier<String> bioKind = ValueNotifier('');
+Future<String>? _bioKindF;
+Future<String> ensureBioKind() => _bioKindF ??= biometricKind().then((k) {
+      bioKind.value = k;
+      return k;
+    });
+
+/// "Face ID" / "Touch ID" / "Fingerprint" for this phone.
+String bioName([String? kind]) => biometricName(kind ?? bioKind.value);
+
+/// Face ID glyph (the familiar corners + face) on Face ID phones, the fingerprint icon otherwise.
+class BioIcon extends StatelessWidget {
+  const BioIcon({super.key, this.size = 24, this.color});
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? IconTheme.of(context).color ?? Colors.white;
+    return ValueListenableBuilder<String>(
+      valueListenable: bioKind,
+      builder: (_, k, __) => k == 'face'
+          ? SizedBox(width: size, height: size, child: CustomPaint(painter: _FaceIdPainter(c)))
+          : Icon(Icons.fingerprint_rounded, size: size, color: c),
+    );
+  }
+}
+
+class _FaceIdPainter extends CustomPainter {
+  _FaceIdPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size sz) {
+    final s = sz.shortestSide;
+    final w = s * .072;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final a = w / 2, b = s - w / 2, len = s * .27, r = s * .19;
+    // four rounded corners
+    for (final (x, y, dx, dy) in [(a, a, 1.0, 1.0), (b, a, -1.0, 1.0), (a, b, 1.0, -1.0), (b, b, -1.0, -1.0)]) {
+      final path = Path()
+        ..moveTo(x, y + dy * len)
+        ..lineTo(x, y + dy * r)
+        ..quadraticBezierTo(x, y, x + dx * r, y)
+        ..lineTo(x + dx * len, y);
+      canvas.drawPath(path, p);
+    }
+    // eyes
+    canvas.drawLine(Offset(s * .35, s * .36), Offset(s * .35, s * .43), p);
+    canvas.drawLine(Offset(s * .65, s * .36), Offset(s * .65, s * .43), p);
+    // nose
+    canvas.drawPath(
+        Path()
+          ..moveTo(s * .5, s * .36)
+          ..lineTo(s * .5, s * .56)
+          ..lineTo(s * .45, s * .56),
+        p);
+    // smile
+    canvas.drawPath(
+        Path()
+          ..moveTo(s * .35, s * .66)
+          ..quadraticBezierTo(s * .5, s * .77, s * .65, s * .66),
+        p);
+  }
+
+  @override
+  bool shouldRepaint(_FaceIdPainter o) => o.color != color;
+}
+
 /// Lock screen: Salli cover with fingerprint / face unlock, or the 4-digit PIN (same PIN as the web app).
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
@@ -171,7 +244,9 @@ class _LockScreenState extends State<LockScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await ensureBioKind();
+      if (!mounted) return;
       final s = StoreScope.read(context);
       if (s.settings['bio'] == true) {
         _bio();
@@ -185,9 +260,10 @@ class _LockScreenState extends State<LockScreen> {
     if (_busy) return;
     _busy = true;
     final s = StoreScope.read(context);
-    final ok = await tryBiometric('Unlock Salli');
+    final ok = await tryBiometric('Unlock Salli with ${bioName()}');
     _busy = false;
     if (ok) {
+      HapticFeedback.mediumImpact();
       s.unlock();
     } else if (mounted && s.settings['bio'] != true) {
       setState(() => pad = true);
@@ -264,7 +340,7 @@ class _LockScreenState extends State<LockScreen> {
           width: 72,
           height: 72,
           child: k.isEmpty
-              ? (bio ? IconButton(onPressed: _bio, icon: const Icon(Icons.fingerprint_rounded, size: 34, color: white)) : const SizedBox.shrink())
+              ? (bio ? IconButton(onPressed: _bio, tooltip: bioName(), icon: const BioIcon(size: 32, color: white)) : const SizedBox.shrink())
               : TextButton(
                   style: TextButton.styleFrom(shape: const CircleBorder(), backgroundColor: white.withOpacity(.14)),
                   onPressed: () => _key(k),
@@ -319,8 +395,11 @@ class _LockScreenState extends State<LockScreen> {
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(backgroundColor: white.withOpacity(.92), foregroundColor: Colors.black87, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
                               onPressed: _bio,
-                              icon: const Icon(Icons.fingerprint_rounded),
-                              label: const Text('Unlock', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                              icon: const BioIcon(size: 22, color: Colors.black87),
+                              label: ValueListenableBuilder<String>(
+                                valueListenable: bioKind,
+                                builder: (_, k, __) => Text(k.isEmpty ? 'Unlock' : 'Unlock with ${bioName(k)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                              ),
                             ),
                           ),
                         if (bio && !pad) TextButton(onPressed: () => setState(() => pad = true), child: const Text('Use PIN', style: TextStyle(color: white))),

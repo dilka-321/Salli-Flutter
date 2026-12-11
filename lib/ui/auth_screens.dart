@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/store.dart';
+import 'lock_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -96,6 +98,55 @@ class _SignInScreenState extends State<SignInScreen> {
   bool hide = true;
   String? msg;
   bool ok = false;
+  String? saved; // email of the saved Face ID sign-in on this phone
+  bool useBio = true; // "Use Face ID next time" switch
+  static bool _autoTried = false; // offer Face ID automatically once per app start
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      await ensureBioKind();
+      final e = await bioLoginEmail();
+      if (!mounted) return;
+      setState(() {
+        saved = e;
+        if (e != null && email.text.isEmpty) email.text = e;
+      });
+      if (e != null && bioKind.value.isNotEmpty && !_autoTried) {
+        _autoTried = true;
+        bioSignIn();
+      }
+    }();
+  }
+
+  /// Face ID → read the saved email + password from the Keychain → sign in.
+  Future<void> bioSignIn() async {
+    if (busy) return;
+    final s = StoreScope.read(context);
+    final c = await readBioLogin('Sign in to Salli');
+    if (c == null || !mounted) return;
+    setState(() {
+      busy = true;
+      msg = null;
+    });
+    final r = await s.signIn(c.$1, c.$2);
+    if (r == null) {
+      HapticFeedback.mediumImpact();
+    } else if (r.toLowerCase().contains('invalid')) {
+      await clearBioLogin(); // password was changed somewhere else
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (r != null) {
+        ok = false;
+        final gone = r.toLowerCase().contains('invalid');
+        msg = gone ? 'Your saved ${bioName()} sign-in no longer works (was the password changed?). Sign in with your password to set it up again.' : r;
+        if (gone) saved = null;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -126,7 +177,14 @@ class _SignInScreenState extends State<SignInScreen> {
     });
     String? r;
     if (mode == 'signin') {
-      r = await s.signIn(e, pass.text);
+      final pw = pass.text;
+      r = await s.signIn(e, pw);
+      // Turn on Face ID sign-in for next time (only after the password was accepted).
+      if (r == null && useBio && bioKind.value.isNotEmpty && saved?.toLowerCase() != e.toLowerCase()) {
+        if (await tryBiometric('Use ${bioName()} to sign in to Salli next time')) await saveBioLogin(e, pw);
+      } else if (r == null && saved != null && saved!.toLowerCase() == e.toLowerCase()) {
+        await saveBioLogin(e, pw); // keep the saved password up to date
+      }
     } else if (mode == 'signup') {
       r = await s.signUp(e, pass.text);
       if (r == 'OK_CONFIRM') {
@@ -169,6 +227,29 @@ class _SignInScreenState extends State<SignInScreen> {
           const SizedBox(height: 4),
           Text(sub, style: TextStyle(color: Colors.white.withOpacity(.78))),
           const SizedBox(height: 18),
+          if (mode == 'signin' && saved != null)
+            ValueListenableBuilder<String>(
+              valueListenable: bioKind,
+              builder: (_, k, __) => k.isEmpty
+                  ? const SizedBox.shrink()
+                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      FilledButton.icon(
+                        style: _lightBtn(context),
+                        onPressed: busy ? null : bioSignIn,
+                        icon: BioIcon(size: 24, color: Color.lerp(Palette.of(context).accent, Colors.black, .35)),
+                        label: Text('Sign in with ${bioName(k)}'),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(saved!, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.75), fontSize: 13)),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        Expanded(child: Divider(color: Colors.white.withOpacity(.25))),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('or use your password', style: TextStyle(color: Colors.white.withOpacity(.7), fontSize: 12.5))),
+                        Expanded(child: Divider(color: Colors.white.withOpacity(.25))),
+                      ]),
+                      const SizedBox(height: 14),
+                    ]),
+            ),
           TextField(
             controller: email,
             keyboardType: TextInputType.emailAddress,
@@ -193,6 +274,21 @@ class _SignInScreenState extends State<SignInScreen> {
               onSubmitted: (_) => mode == 'signin' ? submit() : null,
             ),
           ],
+          if (mode == 'signin' && saved == null)
+            ValueListenableBuilder<String>(
+              valueListenable: bioKind,
+              builder: (_, k, __) => k.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(children: [
+                        BioIcon(size: 22, color: Colors.white.withOpacity(.9)),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text('Use ${bioName(k)} to sign in next time', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                        Switch(value: useBio, onChanged: (v) => setState(() => useBio = v)),
+                      ]),
+                    ),
+            ),
           if (mode == 'signup') ...[
             const SizedBox(height: 12),
             TextField(controller: pass2, obscureText: hide, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Confirm password')),

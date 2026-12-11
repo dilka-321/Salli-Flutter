@@ -27,10 +27,10 @@ String fmtDT(String? iso) {
 
 Widget _sec(Palette p, String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 20, 4, 8), child: Text(t, style: TextStyle(color: p.accent, fontWeight: FontWeight.w800, fontSize: 15)));
 
-Widget _row(BuildContext c, IconData i, String t, String sub, VoidCallback? onTap, {Widget? trailing, Color? color}) {
+Widget _row(BuildContext c, IconData i, String t, String sub, VoidCallback? onTap, {Widget? trailing, Color? color, Widget? lead}) {
   final p = Palette.of(c);
   return ListTile(
-    leading: Icon(i, color: color ?? p.accent),
+    leading: lead ?? Icon(i, color: color ?? p.accent),
     title: Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
     subtitle: Text(sub, style: TextStyle(color: p.muted, fontSize: 12.5)),
     trailing: trailing ?? (onTap != null ? const Icon(Icons.chevron_right_rounded) : null),
@@ -253,27 +253,34 @@ class SettingsScreen extends StatelessWidget {
           _row(context, Icons.lock_outline_rounded, 'App Lock', 'Enable PIN lock', null, trailing: Switch(value: s.hasPin, onChanged: (v) => _lock(context, v))),
           Opacity(
             opacity: s.hasPin ? 1 : .55,
-            child: _row(
-              context,
-              Icons.fingerprint_rounded,
-              'Biometric Unlock',
-              s.hasPin ? 'Unlock with fingerprint or face. Your PIN still works as a backup.' : 'Turn on App Lock first. Your PIN is the backup.',
-              null,
-              trailing: Switch(
-                value: s.settings['bio'] == true,
-                onChanged: !s.hasPin
-                    ? null
-                    : (v) async {
-                        if (!v) return s.setBio(false);
-                        if (await tryBiometric('Confirm to turn on biometric unlock')) {
-                          s.setBio(true);
-                        } else if (context.mounted) {
-                          toast(context, 'Biometric unlock isn’t available on this phone');
-                        }
-                      },
+            child: ValueListenableBuilder<String>(
+              valueListenable: bioKind,
+              builder: (_, k, __) => _row(
+                context,
+                Icons.fingerprint_rounded,
+                k.isEmpty ? 'Biometric Unlock' : '${bioName(k)} Unlock',
+                s.hasPin
+                    ? 'Open Salli with ${k.isEmpty ? 'fingerprint or face' : bioName(k)}. Your PIN still works as a backup.'
+                    : 'Turn on App Lock first. Your PIN is the backup.',
+                null,
+                lead: BioIcon(color: p.accent),
+                trailing: Switch(
+                  value: s.settings['bio'] == true,
+                  onChanged: !s.hasPin
+                      ? null
+                      : (v) async {
+                          if (!v) return s.setBio(false);
+                          if (await tryBiometric('Confirm to turn on ${bioName()} unlock')) {
+                            s.setBio(true);
+                          } else if (context.mounted) {
+                            toast(context, '${bioName()} isn’t available or was cancelled');
+                          }
+                        },
+                ),
               ),
             ),
           ),
+          const BioLoginRow(),
         ]),
         _sec(p, 'Manage'),
         card([
@@ -793,6 +800,105 @@ class NotificationsScreen extends StatelessWidget {
             ),
           ),
       ]),
+    );
+  }
+}
+
+
+/// Settings row: sign in with Face ID (keeps your Salli password in the iPhone Keychain, on this phone only).
+class BioLoginRow extends StatefulWidget {
+  const BioLoginRow({super.key});
+  @override
+  State<BioLoginRow> createState() => _BioLoginRowState();
+}
+
+class _BioLoginRowState extends State<BioLoginRow> {
+  String? saved;
+
+  @override
+  void initState() {
+    super.initState();
+    ensureBioKind();
+    bioLoginEmail().then((e) {
+      if (mounted) setState(() => saved = e);
+    });
+  }
+
+  Future<void> _turnOn() async {
+    final s = StoreScope.read(context);
+    final email = s.user?.email;
+    if (email == null) return;
+    final pw = TextEditingController();
+    String? err;
+    bool busy = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text('Sign in with ${bioName()}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Enter your Salli password once. It is kept in this phone’s secure Keychain and only used after ${bioName()} recognises you.'),
+            const SizedBox(height: 12),
+            TextField(controller: pw, obscureText: true, autofocus: true, decoration: InputDecoration(labelText: 'Password', errorText: err)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      set(() => busy = true);
+                      try {
+                        await s.sb.auth.signInWithPassword(email: email, password: pw.text);
+                        if (c.mounted) Navigator.pop(c, true);
+                      } catch (_) {
+                        set(() {
+                          busy = false;
+                          err = 'Wrong password, or no internet connection.';
+                        });
+                      }
+                    },
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    if (!await tryBiometric('Confirm to turn on ${bioName()} sign-in')) {
+      if (mounted) toast(context, '${bioName()} was cancelled');
+      return;
+    }
+    await saveBioLogin(email, pw.text);
+    HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    setState(() => saved = email);
+    toast(context, '${bioName()} sign-in is on');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return ValueListenableBuilder<String>(
+      valueListenable: bioKind,
+      builder: (_, k, __) => k.isEmpty
+          ? const SizedBox.shrink()
+          : _row(
+              context,
+              Icons.fingerprint_rounded,
+              'Sign in with ${bioName(k)}',
+              saved != null ? 'On for $saved. No password needed after you sign out.' : 'Skip typing your password after you sign out.',
+              null,
+              lead: BioIcon(color: p.accent),
+              trailing: Switch(
+                value: saved != null,
+                onChanged: (v) async {
+                  if (v) return _turnOn();
+                  await clearBioLogin();
+                  if (mounted) setState(() => saved = null);
+                },
+              ),
+            ),
     );
   }
 }
