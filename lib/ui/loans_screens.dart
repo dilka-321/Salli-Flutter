@@ -11,6 +11,7 @@ import '../core/plans.dart';
 import '../core/store.dart';
 import '../core/util.dart';
 import 'accounts_screen.dart';
+import 'offset_settle.dart';
 import 'plans_common.dart';
 import 'theme.dart';
 import 'transfers_screen.dart';
@@ -158,7 +159,7 @@ class LoanDetailScreen extends StatelessWidget {
                   style: od != null ? FilledButton.styleFrom(backgroundColor: p.neg, foregroundColor: Colors.white) : null,
                   icon: const Icon(Icons.credit_card_rounded),
                   label: Text(od != null ? 'PAY NOW - OVERDUE' : 'Pay now'),
-                  onPressed: () => showLoanPay(context, id),
+                  onPressed: () => _payChoice(context, id),
                 ),
               ),
             ),
@@ -234,18 +235,20 @@ class LoanDetailScreen extends StatelessWidget {
                       color: p.pos,
                       sub: [
                         if ('${x['note'] ?? ''}'.isNotEmpty) '${x['note']}',
+                        if (x['method'] == 'offset') 'Settled against lending${s.lending('${x['lendId']}') != null ? ' · ${s.lending('${x['lendId']}')!['name']}' : ''}',
+                        if (x['method'] == 'offset' && s.offsetFx('${x['offsetId']}').abs() >= 0.01) 'Exchange ${s.offsetFx('${x['offsetId']}') > 0 ? 'gain' : 'loss'} ${money(s.offsetFx('${x['offsetId']}').abs(), s.base)}',
                         if (x['payCur'] != null && x['payCur'] != c) 'Paid ${money(toD(x['paid']), '${x['payCur']}')} at 1 ${x['payCur']} = ${toD(x['rate']).toStringAsFixed(4)} $c',
                         if (toD(x['fee']) > 0) '+ fee ${money(toD(x['fee']), '${x['payCur'] ?? c}')}',
                       ].join('\n'),
                     ),
                   ),
                   moreMenu([
-                    ('Edit payment', Icons.edit_outlined, () => showLoanPayEdit(context, id, '${x['id']}'), false),
+                    if (x['method'] != 'offset') ('Edit payment', Icons.edit_outlined, () => showLoanPayEdit(context, id, '${x['id']}'), false),
                     (
                       'Delete payment',
                       Icons.delete_outline,
                       () async {
-                        if (await confirmDialog(context, 'Delete payment?', 'This payment, its transaction and any bank fee are removed. The loan balance goes back up.')) {
+                        if (await confirmDialog(context, 'Delete payment?', x['method'] == 'offset' ? 'This settlement is removed from both the loan and the lending, with any exchange gain / loss. Both balances go back up.' : 'This payment, its transaction and any bank fee are removed. The loan balance goes back up.')) {
                           s.deleteLoanPayment(id, '${x['id']}');
                           if (context.mounted) toast(context, 'Payment deleted');
                         }
@@ -374,6 +377,28 @@ Future<({double v, String cur, double fee, String accId, String date, String not
       );
     }),
   );
+}
+
+/// Pay now → pay in cash, or set the loan off against the same person's lendings.
+Future<void> _payChoice(BuildContext context, String id) async {
+  final s = StoreScope.read(context);
+  final p = Palette.of(context);
+  final l = s.loan(id);
+  if (l == null) return;
+  final who = '${'${l['lender'] ?? ''}'.trim().isNotEmpty ? l['lender'] : l['name']}';
+  final open = s.lendings.where((x) => s.lendRemain(x) > 0.004 && s.samePerson(l, x)).toList();
+  final i = await _loanOptionSheet(context, 'Pay loan', [
+    (Icons.payments_outlined, 'Cash payment', 'Pay from one of your accounts', p.pos),
+    (
+      Icons.swap_horiz_rounded,
+      "Settle against $who's lendings",
+      open.isEmpty ? 'No open lendings with $who' : '${open.length} open lending${open.length == 1 ? '' : 's'} · they owe you — set it off, no cash moves',
+      open.isEmpty ? null : p.accent
+    ),
+  ]);
+  if (i == null || !context.mounted) return;
+  if (i == 0) return showLoanPay(context, id);
+  return showOffsetPicker(context, loanId: id);
 }
 
 Future<void> showLoanPay(BuildContext context, String id) async {

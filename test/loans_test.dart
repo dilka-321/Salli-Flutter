@@ -142,4 +142,33 @@ void main() {
     s.payLoan(id, v: 100, cur: 'LKR', fee: 0, accId: 'lk', date: today(), note: 'x');
     expect(s.loanRemain(l), 300);
   });
+
+  test('loan ⇄ lending offset with the same person: both balances drop, no cash moves, exchange loss, delete undoes both', () {
+    final lid = s.saveLoan(name: 'Ali loan', type: 'personal', lender: 'Ali', currency: 'MVR', principal: 1000, rate: 0, months: 0, start: today(), rates: {'LKR': 18}, rateDir: {'LKR': false}, accId: 'mv');
+    final xid = s.saveLending(name: 'ali ', currency: 'LKR', amount: 9000, accId: 'lk', due: addMonths(today(), 1), note: '');
+    final l = s.loan(lid)!, x = s.lending(xid)!;
+    expect(s.samePerson(l, x), isTrue);
+    expect(s.offsetDefaultRate(l, x), closeTo(1 / 18, 1e-9));
+    final balLk = s.accBal(s.acc('lk')!), balMv = s.accBal(s.acc('mv')!), nTx = s.txns.length;
+    // at the agreed rate → no gain / loss
+    s.offsetLoanLending(loanId: lid, lendId: xid, lendAmt: 4500, loanAmt: 250, date: today());
+    expect(s.loanRemain(l), 750);
+    expect(s.lendRemain(x), 4500);
+    expect(s.txns.length, nTx);
+    // own rate 1 MVR = 20 LKR → 4500 LKR clears only 225 MVR → loss of 25 MVR = 450 LKR
+    final oid = s.offsetLoanLending(loanId: lid, lendId: xid, lendAmt: 4500, loanAmt: 225, date: today());
+    expect(s.lendRemain(x), 0);
+    expect(s.loanRemain(l), 525);
+    final fx = s.txns.where((t) => t['kind'] == 'fx_loss').single;
+    expect(fx['amount'], 450);
+    expect(s.offsetFx(oid), -450);
+    expect(s.accBal(s.acc('lk')!), balLk);
+    expect(s.accBal(s.acc('mv')!), balMv);
+    expect(s.loanLinkOfTx(fx)!.kind, 'loan');
+    final pid = '${s.lendPayments(x).last['id']}';
+    s.deleteLendPayment(xid, pid);
+    expect(s.lendRemain(x), 4500);
+    expect(s.loanRemain(l), 750);
+    expect(s.txns.where((t) => t['kind'] == 'fx_loss'), isEmpty);
+  });
 }

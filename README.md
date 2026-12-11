@@ -10,7 +10,13 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.4.1 (this version)
+## 2.5.0 (this version)
+- **Settle a loan against the same person's lendings (and a lending against their loans):** on a loan, **Pay now** now asks **Cash payment** or **Settle against <person>'s lendings**; on a lending, **Receive Payment** has a third choice **Settle against <person>'s loans**. The person is matched by name (the loan's lender — or the loan name — and the lending name, ignoring capitals and spaces).
+  - A breakdown sheet lists that person's open lendings / loans with the name and the remaining amount in its own currency. Pick one to open the settlement page, which shows both sides (you owe / they owe you), the amount to settle (with **Max**), and the balances after.
+  - **Different currencies:** an exchange-rate row (⇄ flips the direction; blank = the agreed / app rate) and an optional **reference rate for gain / loss**, the same as transfers. The difference is booked as "Exchange Gain" income / "Exchange Loss" expense in the main currency, without changing any account balance.
+  - No cash moves: both the loan and the lending go down, and no account balance changes. The settlement appears in both payment histories; deleting it from either side removes both sides and its exchange gain / loss.
+
+## 2.4.1
 - **Transfers between currencies — reference rate:** the exchange-rate card now has **"Reference rate for gain / loss (optional)"**. Type the rate you want the result measured against (e.g. the rate you bought the money at). The exchange gain / loss = amount received at your bank rate − amount at the reference rate, and is booked as before ("Exchange Gain" income / "Exchange Loss" expense in the receiving account). Leave it blank to use the app rate, exactly as before. The ⇄ button flips both rates; editing a transfer keeps its reference rate; the transfer list shows "Ref …".
 
 ## 2.4.0

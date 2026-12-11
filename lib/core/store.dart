@@ -538,7 +538,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   String accCur(String? id) => (acc(id)?['currency'] ?? base).toString();
-  String accName(String? id) => (acc(id)?['name'] ?? 'Deleted account').toString();
+  String accName(String? id) => id == null ? 'No account' : (acc(id)?['name'] ?? 'Deleted account').toString();
   bool isCard(J a) => a['type'] == 'credit';
   List<J> get wallets => accounts.where((a) => !isCard(a)).toList();
   List<J> get cards => accounts.where(isCard).toList();

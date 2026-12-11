@@ -12,6 +12,7 @@ import '../core/store.dart';
 import '../core/util.dart';
 import 'accounts_screen.dart';
 import 'loans_screens.dart';
+import 'offset_settle.dart';
 import 'plans_common.dart';
 import 'theme.dart';
 import 'transfers_screen.dart';
@@ -88,6 +89,11 @@ class LendingDetailScreen extends StatelessWidget {
   const LendingDetailScreen({super.key, required this.id});
   final String id;
 
+  String _offsetHint(AppStore s, J x) {
+    final n = s.loans.where((l) => l['settled'] != true && s.loanRemain(l) > 0.004 && s.samePerson(l, x)).length;
+    return n == 0 ? "You have no open loans from ${x['name']}" : 'You owe them on $n loan${n == 1 ? '' : 's'} — set it off, no cash moves';
+  }
+
   /// Receive Payment → choose how it's settled: cash into an account, or against an expense they paid for you.
   Future<void> _receive(BuildContext context, J x) async {
     final p = Palette.of(context);
@@ -103,6 +109,7 @@ class LendingDetailScreen extends StatelessWidget {
             for (final o in [
               ('cash', Icons.payments_outlined, 'Cash settle', 'The money comes back into one of your accounts', p.pos),
               ('expense', Icons.receipt_long_rounded, 'Settle against expenses', 'They paid for something of yours — reduce the lending and book it as an expense. No cash moves.', p.warn),
+              ('offset', Icons.swap_horiz_rounded, "Settle against ${x['name']}'s loans", _offsetHint(StoreScope.read(context), x), p.accent),
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -134,6 +141,7 @@ class LendingDetailScreen extends StatelessWidget {
       ),
     );
     if (how == null || !context.mounted) return;
+    if (how == 'offset') return showOffsetPicker(context, lendId: '${x['id']}');
     if (how == 'expense') return _settleExpense(context, x);
     return _receiveCash(context, x);
   }
@@ -361,12 +369,13 @@ class LendingDetailScreen extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(M(toD(y['amount'])), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
                       if (y['payCur'] != null && y['payCur'] != c) Text('Received ${money(toD(y['paid']), '${y['payCur']}')} · 1 ${y['payCur']} = ${toD(y['rate']).toStringAsFixed(4)} $c', style: TextStyle(color: p.muted, fontSize: 12)),
+                      if (y['method'] == 'offset') Text('Settled against loan${s.loan('${y['loanId']}') != null ? ' · ${s.loan('${y['loanId']}')!['name']}' : ''}${s.offsetFx('${y['offsetId']}').abs() >= 0.01 ? ' · exchange ${s.offsetFx('${y['offsetId']}') > 0 ? 'gain' : 'loss'} ${money(s.offsetFx('${y['offsetId']}').abs(), s.base)}' : ''}', style: TextStyle(color: p.accent, fontSize: 12)),
                       if (y['method'] == 'expense') Text('Settled against expense${s.cat(y['catId']) != null ? ' · ${s.cat(y['catId'])!['name']}' : ''}', style: TextStyle(color: p.warn, fontSize: 12)),
                     ]),
                   ),
                   Text(fmtDate('${y['date']}'), style: TextStyle(color: p.muted, fontSize: 12.5)),
                   moreMenu([
-                    ('Edit payment', Icons.edit_outlined, () => _editPay(context, x, y), false),
+                    if (y['method'] != 'offset') ('Edit payment', Icons.edit_outlined, () => _editPay(context, x, y), false),
                     (
                       'Delete payment',
                       Icons.delete_outline,
@@ -382,7 +391,7 @@ class LendingDetailScreen extends StatelessWidget {
             ),
         const SectionTitle('Timeline'),
         for (final e in [
-          for (final y in pays.reversed) (d: '${y['date']}', t: y['method'] == 'expense' ? 'Settled against expense' : 'Payment Received', s: 'Payment of ${y['payCur'] != null && y['payCur'] != c ? '${money(toD(y['paid']), '${y['payCur']}')} (${M(toD(y['amount']))})' : M(toD(y['amount']))}'),
+          for (final y in pays.reversed) (d: '${y['date']}', t: y['method'] == 'expense' ? 'Settled against expense' : y['method'] == 'offset' ? 'Settled against loan' : 'Payment Received', s: 'Payment of ${y['payCur'] != null && y['payCur'] != c ? '${money(toD(y['paid']), '${y['payCur']}')} (${M(toD(y['amount']))})' : M(toD(y['amount']))}'),
           (d: '${x['created'] ?? ''}', t: 'Lending Created', s: 'Lending of ${M(amt)} was created'),
         ])
           Padding(

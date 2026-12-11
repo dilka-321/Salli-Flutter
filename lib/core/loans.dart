@@ -165,6 +165,7 @@ extension Round5Ops on AppStore {
     final rt = loanRecvTx(l);
     if (rt != null) ids.add('${rt['id']}');
     for (final p in _pays(l)) {
+      if (p['offsetId'] != null) _dropOffsetOther('${p['offsetId']}', ids);
       if (p['txId'] != null) ids.add('${p['txId']}');
       final f = loanFeeTx(l, p);
       if (f != null) ids.add('${f['id']}');
@@ -248,6 +249,7 @@ extension Round5Ops on AppStore {
     final l = loan(lid);
     final p = l == null ? null : _pays(l).where((y) => y['id'] == pid).firstOrNull;
     if (l == null || p == null) return;
+    if (p['offsetId'] != null) return deleteOffset('${p['offsetId']}'); // both sides + any exchange gain / loss
     final f = loanFeeTx(l, p);
     (l['payments'] as List).removeWhere((y) => y is Map && y['id'] == pid);
     _dropTx({if (p['txId'] != null) '${p['txId']}', if (f != null) '${f['id']}'});
@@ -322,6 +324,7 @@ extension Round5Ops on AppStore {
     final gt = lendGiveTx(x);
     if (gt != null) ids.add('${gt['id']}');
     for (final p in _pays(x)) {
+      if (p['offsetId'] != null) _dropOffsetOther('${p['offsetId']}', ids);
       if (p['txId'] != null) ids.add('${p['txId']}');
       if (p['expTxId'] != null) ids.add('${p['expTxId']}');
     }
@@ -393,9 +396,106 @@ extension Round5Ops on AppStore {
     final x = lending(xid);
     if (x == null) return;
     final p = _pays(x).where((y) => y['id'] == pid).firstOrNull;
+    if (p?['offsetId'] != null) return deleteOffset('${p!['offsetId']}'); // both sides + any exchange gain / loss
     (x['payments'] as List).removeWhere((y) => y is Map && y['id'] == pid);
     if (p?['txId'] != null) _dropTx({'${p!['txId']}'});
     if (p?['expTxId'] != null) _dropTx({'${p!['expTxId']}'});
+    commit();
+  }
+
+  // ================================================================ loan ⇄ lending offset
+  String _pkey(dynamic v) => '${v ?? ''}'.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// The loan's lender (or the loan's name) is the same person as the lending's name.
+  bool samePerson(J loan, J lend) {
+    final a = _pkey(lend['name']);
+    if (a.isEmpty) return false;
+    return _pkey(loan['lender']) == a || _pkey(loan['name']) == a;
+  }
+
+  /// Loan-currency per 1 lending-currency, using each item's own agreed rate first (else the app rate).
+  double offsetDefaultRate(J l, J x) {
+    final lc = lcur(l), xc = lcur(x);
+    if (lc == xc) return 1;
+    return lconv(l, lconv(x, 1, xc, base), base, lc);
+  }
+
+  /// Settle a loan (you owe them) against a lending (they owe you) — no cash moves.
+  /// [lendAmt] is cleared from the lending (its currency) and [loanAmt] from the loan (its currency).
+  /// Different currencies: the exchange gain / loss = [loanAmt] − [lendAmt] at [refRate]
+  /// (loan currency per 1 lending currency; 0 = the agreed / app rate), booked in the main currency
+  /// as "Exchange Gain" / "Exchange Loss" without touching any account balance.
+  String offsetLoanLending({required String loanId, required String lendId, required double lendAmt, required double loanAmt, double refRate = 0, required String date, String note = ''}) {
+    final l = loan(loanId), x = lending(lendId);
+    if (l == null || x == null) return '';
+    final lc = lcur(l), xc = lcur(x);
+    final oid = uid();
+    final la = round2(lendAmt), oa = round2(loanAmt);
+    final pl = <String, dynamic>{
+      'id': uid(), 'amount': oa, 'paid': la, 'payCur': xc, 'rate': la > 0 ? oa / la : 1, 'fee': 0, 'date': date, 'accId': null,
+      'note': note.trim().isEmpty ? 'Settled against lending - ${x['name']}' : note.trim(), 'txId': null, 'method': 'offset', 'offsetId': oid, 'lendId': lendId,
+    };
+    final px = <String, dynamic>{
+      'id': uid(), 'amount': la, 'paid': oa, 'payCur': lc, 'rate': oa > 0 ? la / oa : 1, 'date': date, 'accId': null,
+      'note': note.trim().isEmpty ? 'Settled against loan - ${l['name']}' : note.trim(), 'txId': null, 'method': 'offset', 'offsetId': oid, 'loanId': loanId,
+    };
+    if (lc != xc) {
+      final baseline = refRate > 0 ? la * refRate : lconv(l, lconv(x, la, xc, base), base, lc);
+      final diff = round2(oa - baseline);
+      if (diff.abs() >= 0.01) {
+        final amtB = round2(lconv(l, diff.abs(), lc, base));
+        final r = la > 0 ? oa / la : 0.0;
+        final q = fxStrong(xc, lc) ? '1 $xc = ${r.toStringAsFixed(4)} $lc' : '1 $lc = ${(r == 0 ? 0 : 1 / r).toStringAsFixed(4)} $xc';
+        final t = <String, dynamic>{
+          'id': uid(), 'type': diff > 0 ? 'income' : 'expense', 'kind': diff > 0 ? 'fx_gain' : 'fx_loss', 'accId': null, 'amount': amtB, 'date': date, 'time': nowTime(),
+          'who': x['name'], 'note': 'Exchange ${diff > 0 ? 'gain' : 'loss'} on loan ⇄ lending settlement with ${x['name']} ($q)', 'tags': <dynamic>[], 'link': <String, dynamic>{'offset': oid},
+        };
+        (data['txns'] as List).add(t);
+        pl['fxTxId'] = t['id'];
+        px['fxTxId'] = t['id'];
+      }
+    }
+    _pays(l);
+    _pays(x);
+    (l['payments'] as List).add(pl);
+    (x['payments'] as List).add(px);
+    commit();
+    return oid;
+  }
+
+  /// Exchange gain (+) / loss (−) of one offset, in the main currency.
+  double offsetFx(String oid) {
+    double v = 0;
+    for (final t in txns) {
+      final k = t['link'];
+      if (k is Map && k['offset'] == oid) v += t['kind'] == 'fx_gain' ? toD(t['amount']) : -toD(t['amount']);
+    }
+    return v;
+  }
+
+  /// When a loan / lending is deleted: take its offsets off the other side too, and drop their gain / loss entries.
+  void _dropOffsetOther(String oid, Set<String> ids) {
+    for (final l in loans) {
+      if (l['payments'] is List) (l['payments'] as List).removeWhere((y) => y is Map && y['offsetId'] == oid);
+    }
+    for (final x in lendings) {
+      if (x['payments'] is List) (x['payments'] as List).removeWhere((y) => y is Map && y['offsetId'] == oid);
+    }
+    for (final t in txns) {
+      final k = t['link'];
+      if (k is Map && k['offset'] == oid) ids.add('${t['id']}');
+    }
+  }
+
+  /// Removes both sides of an offset and its exchange gain / loss.
+  void deleteOffset(String oid) {
+    for (final l in loans) {
+      if (l['payments'] is List) (l['payments'] as List).removeWhere((y) => y is Map && y['offsetId'] == oid);
+    }
+    for (final x in lendings) {
+      if (x['payments'] is List) (x['payments'] as List).removeWhere((y) => y is Map && y['offsetId'] == oid);
+    }
+    (data['txns'] as List).removeWhere((t) => t is Map && t['link'] is Map && (t['link'] as Map)['offset'] == oid);
     commit();
   }
 
@@ -405,12 +505,12 @@ extension Round5Ops on AppStore {
     for (final l in loans) {
       if (loanRecvTx(l)?['id'] == id) return (kind: 'loan', id: '${l['id']}');
       for (final p in _pays(l)) {
-        if (p['txId'] == id || p['feeTxId'] == id) return (kind: 'loan', id: '${l['id']}');
+        if (p['txId'] == id || p['feeTxId'] == id || p['fxTxId'] == id) return (kind: 'loan', id: '${l['id']}');
       }
     }
     for (final x in lendings) {
       if (lendGiveTx(x)?['id'] == id) return (kind: 'lend', id: '${x['id']}');
-      if (_pays(x).any((p) => p['txId'] == id || p['expTxId'] == id)) return (kind: 'lend', id: '${x['id']}');
+      if (_pays(x).any((p) => p['txId'] == id || p['expTxId'] == id || p['fxTxId'] == id)) return (kind: 'lend', id: '${x['id']}');
     }
     return null;
   }
