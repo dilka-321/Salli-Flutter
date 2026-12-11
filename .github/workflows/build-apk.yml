@@ -1,4 +1,4 @@
-name: Build Salli native APK + iPhone web app
+name: Build Salli native APK + iPhone app (IPA) + iPhone web app
 
 on:
   push:
@@ -115,6 +115,19 @@ jobs:
               print(t)
           PY
 
+      - name: Android 7.0+ (needed by the Face ID / fingerprint sign-in storage)
+        run: |
+          python3 - <<'PY'
+          import glob
+          for g in glob.glob('android/app/build.gradle*'):
+              t = open(g).read()
+              if 'flutter.minSdkVersion' in t:
+                  new = 'maxOf(24, flutter.minSdkVersion)' if g.endswith('.kts') else 'Math.max(24, flutter.minSdkVersion)'
+                  t = t.replace('flutter.minSdkVersion', new)
+                  open(g, 'w').write(t)
+              print([l for l in t.splitlines() if 'minSdk' in l])
+          PY
+
       - name: Plugin Java/Kotlin version fix
         run: |
           G=android/gradle.properties
@@ -138,18 +151,78 @@ jobs:
           name: Salli-native-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
+  # ---------------------------------------------------------------- iPhone app (.ipa)
+  # Builds an unsigned Salli.ipa on a Mac. Install it on your iPhone with Sideloadly or AltStore
+  # (they sign it with your own Apple ID). Runs separately, so it can never stop the APK or web builds.
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create the iPhone project files
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --org com.salli --project-name salli_flutter --platforms ios .
+          fi
+
+      - name: App name, Face ID permission, Files app access
+        run: |
+          P=ios/Runner/Info.plist
+          plutil -replace CFBundleDisplayName -string "Salli" $P
+          plutil -replace CFBundleName -string "Salli" $P
+          plutil -replace NSFaceIDUsageDescription -string "Salli uses Face ID to unlock the app and to sign you in without typing your password." $P
+          plutil -replace NSPhotoLibraryUsageDescription -string "Salli lets you pick a photo or file to import." $P
+          plutil -replace UIFileSharingEnabled -bool YES $P
+          plutil -replace LSSupportsOpeningDocumentsInPlace -bool YES $P
+          plutil -replace ITSAppUsesNonExemptEncryption -bool NO $P
+          plutil -p $P
+
+      - name: Minimum iOS version 15
+        run: |
+          sed -i '' -E "s/^#? *platform :ios.*/platform :ios, '15.0'/" ios/Podfile 2>/dev/null || true
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          grep -n "platform :ios" ios/Podfile || true
+
+      - name: Salli app icon
+        run: |
+          SRC=web/icons/Icon-maskable-512.png
+          D=ios/Runner/Assets.xcassets/AppIcon.appiconset
+          for f in $D/*.png; do
+            s=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            sips -s format png -z $s $s "$SRC" --out "$f" >/dev/null
+          done
+          ls -la $D
+
+      - run: flutter pub get
+
+      - name: Build iPhone app (unsigned)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package Salli.ipa
+        run: |
+          rm -rf Payload Salli.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry Salli.ipa Payload
+          ls -la Salli.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Salli-iPhone-ipa
+          path: Salli.ipa
+
   # ---------------------------------------------------------------- iPhone / browser version (GitHub Pages)
   # Builds the same app for the web and publishes it at https://<your-user>.github.io/<repo>/
   # Runs separately from the APK build above, so it can never stop the APK from being built.
   web:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      contents: write   # needed to publish the site to the gh-pages branch
     steps:
       - uses: actions/checkout@v4
 
@@ -216,9 +289,11 @@ jobs:
           print('cached files:', len(files), 'version', ver)
           PY
 
-      - uses: actions/upload-pages-artifact@v3
+      # Publishes build/web to the "gh-pages" branch (no artifact service needed).
+      # GitHub repo → Settings → Pages → Source: "Deploy from a branch" → gh-pages / (root).
+      - name: Publish to GitHub Pages (gh-pages branch)
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          path: build/web
-
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          force_orphan: true
