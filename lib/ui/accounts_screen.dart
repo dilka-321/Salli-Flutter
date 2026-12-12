@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/currency.dart';
 import '../core/currency_table.dart';
 import '../core/ops.dart';
+import '../core/round7.dart';
 import '../core/store.dart';
 import '../core/util.dart';
 import 'theme.dart';
@@ -728,27 +729,67 @@ void showWalletSheet(BuildContext context, {J? existing}) {
   );
 }
 
+/// Currency picker used everywhere: search any world currency by code or name; yours are listed first.
 Future<String?> pickCurrency(BuildContext context, String current) {
   final s = StoreScope.read(context);
-  final mine = <String>{s.base, ...s.accounts.map((a) => '${a['currency']}')};
+  var mine = <String>{current};
+  try {
+    mine = {current, s.base, ...s.accounts.map((a) => '${a['currency']}'), ...s.myCurrencies};
+  } catch (_) {}
   final list = [...kCurrencies]..sort((a, b) {
       final ma = mine.contains(a.code) ? 0 : 1, mb = mine.contains(b.code) ? 0 : 1;
       return ma != mb ? ma.compareTo(mb) : a.code.compareTo(b.code);
     });
+  var q = '';
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    builder: (c) => SizedBox(
-      height: MediaQuery.of(c).size.height * .7,
-      child: ListView(children: [
-        for (final cu in list)
-          ListTile(
-            leading: SizedBox(width: 44, child: Text(cu.symbol, style: const TextStyle(fontWeight: FontWeight.w700))),
-            title: Text('${cu.code} — ${cu.name}'),
-            trailing: cu.code == current ? Icon(Icons.check_rounded, color: Palette.of(c).accent) : null,
-            onTap: () => Navigator.pop(c, cu.code),
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) {
+        final up = q.trim().toUpperCase();
+        final shown = up.isEmpty ? list : list.where((cu) => cu.code.contains(up) || cu.name.toUpperCase().contains(up) || cu.symbol.toUpperCase() == up).toList();
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+          child: SizedBox(
+            height: MediaQuery.of(c).size.height * .75,
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextField(
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search currency or country money name'),
+                  textCapitalization: TextCapitalization.characters,
+                  onChanged: (v) => set(() => q = v),
+                ),
+              ),
+              Expanded(
+                child: shown.isEmpty
+                    ? Center(child: Text('No currency matches "$q"', style: TextStyle(color: Palette.of(c).muted)))
+                    : ListView.builder(
+                        itemCount: shown.length,
+                        itemBuilder: (_, i) {
+                          final cu = shown[i];
+                          final header = up.isEmpty && (i == 0 || mine.contains(shown[i - 1].code) != mine.contains(cu.code));
+                          final tile = ListTile(
+                            leading: SizedBox(width: 44, child: Text(cu.symbol, style: const TextStyle(fontWeight: FontWeight.w700))),
+                            title: Text('${cu.code} — ${cu.name}'),
+                            trailing: cu.code == current ? Icon(Icons.check_rounded, color: Palette.of(c).accent) : null,
+                            onTap: () => Navigator.pop(c, cu.code),
+                          );
+                          if (!header) return tile;
+                          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                              child: Text(mine.contains(cu.code) ? 'Your currencies' : 'All currencies', style: TextStyle(color: Palette.of(c).muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            ),
+                            tile,
+                          ]);
+                        },
+                      ),
+              ),
+            ]),
           ),
-      ]),
+        );
+      },
     ),
   );
 }

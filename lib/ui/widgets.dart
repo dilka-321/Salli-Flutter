@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -50,13 +51,11 @@ class _GlassCardState extends State<GlassCard> {
               boxShadow: dark ? null : [BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 10, offset: const Offset(0, 2))],
             )
           : p.glass
-          // frosted glass: milky white, bright rim, soft warm shadow
+          // Liquid Glass: clear glass, soft shadow (top highlight + specular rim are painted below)
           ? BoxDecoration(
-              gradient: widget.gradient ??
-                  const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xD9FFFFFF), Color(0x99FFFFFF)]),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withOpacity(.75), width: 1.2),
-              boxShadow: [BoxShadow(color: const Color(0xFF7A3B26).withOpacity(.14), blurRadius: 28, offset: const Offset(0, 12), spreadRadius: -12)],
+              gradient: widget.gradient ?? kLiquidFill,
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: kLiquidShadow,
             )
           : BoxDecoration(
               color: widget.gradient == null ? p.card : null,
@@ -70,7 +69,7 @@ class _GlassCardState extends State<GlassCard> {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(p.apple ? 16 : 24),
+          borderRadius: BorderRadius.circular(p.apple ? 16 : p.glass ? 26 : 24),
           onTapDown: onTap == null ? null : (_) => _press(true),
           onTapCancel: onTap == null ? null : () => _press(false),
           onTapUp: onTap == null ? null : (_) => _press(false),
@@ -80,7 +79,13 @@ class _GlassCardState extends State<GlassCard> {
                   HapticFeedback.selectionClick();
                   onTap();
                 },
-          child: Padding(padding: widget.padding, child: widget.child),
+          child: p.glass
+              ? CustomPaint(
+                  painter: const LiquidSheenPainter(26),
+                  foregroundPainter: LiquidRimPainter(26, strength: _down ? 1.25 : 1), // rim brightens under the finger
+                  child: Padding(padding: widget.padding, child: widget.child),
+                )
+              : Padding(padding: widget.padding, child: widget.child),
         ),
       ),
     );
@@ -252,11 +257,16 @@ class _ApplePageRoute<T> extends CupertinoPageRoute<T> {
   Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
 }
 
-/// Page route used for every page: Apple style → iOS push with swipe-back; other styles → fast slide-and-fade.
+/// Page route used for every page: on iPhone (every style) and in the Apple style → iOS push with the
+/// swipe-from-the-left-edge back gesture; other styles on Android → fast slide-and-fade.
 Route<T> pageRoute<T>(Widget page) {
   final ctx = rootNavKey.currentContext;
   final apple = ctx != null && (Theme.of(ctx).extension<Palette>()?.apple ?? false);
-  if (apple) return _ApplePageRoute<T>(builder: (_) => page);
+  final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
+  if (apple || iPhone) {
+    // glass look: the page carries its own backdrop so the page underneath doesn't show through while sliding
+    return _ApplePageRoute<T>(builder: (c) => Palette.of(c).glass ? GlassBackdrop(child: page) : page);
+  }
   return _fadeRoute<T>(page);
 }
 

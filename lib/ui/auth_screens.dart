@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/currency.dart';
+import '../core/region_currency.dart';
 import '../core/store.dart';
+import 'accounts_screen.dart' show pickCurrency;
 import 'lock_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -371,6 +374,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final name = TextEditingController(), phone = TextEditingController(), country = TextEditingController();
   bool busy = false;
   String? msg;
+  String cur = deviceCurrency(); // main currency for a new account (suggested from the phone's region)
   @override
   Widget build(BuildContext context) {
     final s = StoreScope.of(context);
@@ -385,6 +389,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         TextField(controller: phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Phone number (optional)')),
         const SizedBox(height: 12),
         TextField(controller: country, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Country (optional)')),
+        const SizedBox(height: 12),
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () async {
+            final x = await pickCurrency(context, cur);
+            if (x != null && mounted) setState(() => cur = x);
+          },
+          child: InputDecorator(
+            decoration: const InputDecoration(labelText: 'Main currency', suffixIcon: Icon(Icons.expand_more_rounded, color: Colors.white70)),
+            child: Text('$cur — ${currencyName(cur)}', style: const TextStyle(color: Colors.white)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, left: 4),
+          child: Text('Totals, reports and budgets are shown in this currency. You can change it later in Settings.', style: TextStyle(color: Colors.white.withOpacity(.7), fontSize: 12)),
+        ),
         if (msg != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(msg!, style: const TextStyle(color: Color(0xFFFFE1DC)))),
         const SizedBox(height: 20),
         FilledButton(
@@ -397,6 +417,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     return;
                   }
                   setState(() => busy = true);
+                  s.startCurrency = cur;
                   final r = await s.saveProfileDetails(name.text, phone.text, country.text);
                   if (mounted) {
                     setState(() {

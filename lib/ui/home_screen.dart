@@ -89,8 +89,8 @@ class HomeScreen extends StatelessWidget {
                         child: GlassCard(
                 onTap: () => showNetCashFlowSheet(context),
                 gradient: p.glass
-                    // glass look: warm coral hero card
-                    ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F0785C), Color(0xF2D9442E)])
+                    // Liquid Glass: coral-tinted glass hero card
+                    ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xE6F58A6E), Color(0xDDE0503A), Color(0xE6D2402C)], stops: [0, .55, 1])
                     : p.apple
                     ? null // Apple: clean white card
                     : LinearGradient(
@@ -315,7 +315,7 @@ class _Mini extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: p.glass
-          ? BoxDecoration(color: Colors.white.withOpacity(.88), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.08), blurRadius: 14, offset: const Offset(0, 6))])
+          ? BoxDecoration(gradient: kLiquidFill, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(.85)), boxShadow: kLiquidShadow)
           : BoxDecoration(color: p.card2, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(

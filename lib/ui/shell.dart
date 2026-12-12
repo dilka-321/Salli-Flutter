@@ -145,7 +145,7 @@ class _ShellState extends State<Shell> {
         child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
       ),
       // The blur is clipped to the bar, but the + button may rise above it without being cut off.
-      bottomNavigationBar: Stack(clipBehavior: Clip.none, children: [
+      bottomNavigationBar: p.glass ? _liquidBar(p) : Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: ClipRect(
             child: BackdropFilter(
@@ -193,6 +193,52 @@ class _ShellState extends State<Shell> {
     );
   }
 
+  /// Liquid Glass tab bar: a floating glass capsule above the home indicator; pages scroll underneath it.
+  Widget _liquidBar(Palette p) {
+    final safe = MediaQuery.viewPaddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, safe > 0 ? safe - 12 : 10),
+      child: SizedBox(
+        height: 68,
+        child: Stack(clipBehavior: Clip.none, children: [
+          const Positioned.fill(child: LiquidGlass(radius: 34, child: SizedBox.expand())),
+          Row(children: [
+            _NavBtn(icon: Icons.home_rounded, label: 'Home', on: tab == 0, onTap: () => _go(0)),
+            _NavBtn(icon: Icons.receipt_long_rounded, label: 'Budget', on: tab == 1, onTap: () => _go(1)),
+            SizedBox(
+              width: 76,
+              child: Center(
+                child: Transform.translate(
+                  offset: const Offset(0, -14),
+                  child: GestureDetector(
+                    onTap: _quickAdd,
+                    child: SizedBox(
+                      width: 60,
+                      height: 60,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [BoxShadow(color: p.accent.withOpacity(.4), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -6)],
+                        ),
+                        child: LiquidGlass(
+                          radius: 30,
+                          tint: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(p.accent, Colors.white, .28)!.withOpacity(.95), p.accent.withOpacity(.92)]),
+                          child: Center(child: Icon(Icons.add_rounded, size: 32, color: p.accentInk)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _NavBtn(icon: Icons.bar_chart_rounded, label: 'Analytics', on: tab == 2, onTap: () => _go(2)),
+            _NavBtn(icon: Icons.description_rounded, label: 'Reports', on: tab == 3, onTap: () => _go(3)),
+          ]),
+        ]),
+      ),
+    );
+  }
+
   void _go(int i) {
     if (i == tab) return;
     HapticFeedback.selectionClick();
@@ -219,7 +265,15 @@ class _NavBtn extends StatelessWidget {
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutBack,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-            decoration: BoxDecoration(color: on ? p.accent.withOpacity(.16) : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+            decoration: p.glass
+                // Liquid Glass: the selected tab sits in a brighter glass lens
+                ? BoxDecoration(
+                    color: on ? Colors.white.withOpacity(.62) : Colors.white.withOpacity(0),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: on ? Colors.white.withOpacity(.9) : Colors.white.withOpacity(0)),
+                    boxShadow: on ? const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))] : null,
+                  )
+                : BoxDecoration(color: on ? p.accent.withOpacity(.16) : Colors.transparent, borderRadius: BorderRadius.circular(99)),
             child: AnimatedScale(scale: on ? 1.08 : 1, duration: const Duration(milliseconds: 260), child: Icon(icon, color: c, size: 25)),
           ),
           const SizedBox(height: 3),

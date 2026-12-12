@@ -210,7 +210,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-          child: Text('Apple: iOS look with swipe-back pages (follows Light / Dark / System, blue tint). Glass: warm frosted look. Classic: your accent colour below.', style: TextStyle(color: p.muted, fontSize: 12)),
+          child: Text('Apple: iOS look with swipe-back pages (follows Light / Dark / System, blue tint). Glass: Apple Liquid Glass — clear glass over a soft colourful backdrop. Classic: your accent colour below.', style: TextStyle(color: p.muted, fontSize: 12)),
         ),
         _sec(p, 'Accent Color'),
         GlassCard(
@@ -632,7 +632,7 @@ class _RatesScreenState extends State<RatesScreen> {
     final up = q.toUpperCase();
     final mine = s.myCurrencies;
     final manual = s.manualRates.where((r) => up.isEmpty || '${r['from']}'.contains(up) || '${r['to']}'.contains(up)).toList();
-    const first = ['USD', 'MVR', 'LKR', 'EUR'];
+    final first = [...{s.base, 'USD', 'EUR'}];
     final order = [...first, ...mine.where((c) => !first.contains(c)), ...kCurrencyMap.keys.where((c) => !first.contains(c) && !mine.contains(c))];
     final ref = order.map((c) => kCurrencyMap[c]).whereType<Currency>().where((c) => up.isEmpty || c.code.contains(up) || c.name.toUpperCase().contains(up)).toList();
     final lv = s.liveInfo;

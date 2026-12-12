@@ -10,7 +10,14 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.6.0 (this version)
+## 2.7.0 (this version)
+- **iPhone bottom gap fixed:** the tab bar now reaches the bottom of the screen (the empty strip under it is gone). Android is unchanged.
+- **Swipe back on iPhone:** in every style, slide from the left edge of the screen to go back to the previous page, like other iPhone apps.
+- **Any currency:** the currency list now has every world currency (155), with a **search box** (type a code like `ISK` or a name like `peso`); your own currencies are listed first. New users choose their **main currency** on the first-time profile page (it suggests the phone's region currency) instead of starting in LKR. The suggested "my currencies" for new users are now their own currency + USD + EUR. Nothing changes for existing data.
+- **Glass → Apple Liquid Glass:** clear glass cards with a bright specular rim and top highlight, a floating glass tab bar (content scrolls underneath), a coral-tinted glass + button, a brighter glass lens on the selected tab, rounder sheets and dialogs, and a soft colourful backdrop.
+- No features or functions were changed.
+
+## 2.6.0
 - **iPhone app (IPA):** the build file now has a third, separate job **"ios"** that builds the real iPhone app on a Mac at GitHub and saves it as **Salli-iPhone-ipa** (inside: `Salli.ipa`). The APK and web jobs are unchanged and can't be stopped by it.
   - **Get it:** Actions → the latest run → when the **ios** job is green (about 10–20 min) → **Artifacts → Salli-iPhone-ipa** → unzip → `Salli.ipa`.
   - **Install it (Sideloadly, free, needs a Windows PC or Mac once):** install Sideloadly → connect the iPhone by cable (trust the computer) → drag `Salli.ipa` into Sideloadly → type your own Apple ID → **Start**. Then on the iPhone: **Settings → General → VPN & Device Management → your Apple ID → Trust**, and **Settings → Privacy & Security → Developer Mode → On** (restarts the phone). AltStore works the same way.

@@ -120,7 +120,7 @@ extension Round7Ops on AppStore {
 
   // ================================================================ currencies & rates
   List<String> get myCurrencies {
-    if (settings['myCurrencies'] is! List) settings['myCurrencies'] = <dynamic>['USD', 'MVR', 'LKR', 'EUR'];
+    if (settings['myCurrencies'] is! List) settings['myCurrencies'] = <dynamic>[...{base, 'USD', 'EUR'}];
     return (settings['myCurrencies'] as List).map((e) => '$e').toList();
   }
 

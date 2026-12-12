@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,6 +82,9 @@ class _NavBarSafe extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
+    // Android only: on iPhone the bottom inset is the home-indicator strip (≈34pt), which pages and
+    // the tab bar draw under like every iOS app — padding it here left an empty band under the tab bar.
+    if (defaultTargetPlatform != TargetPlatform.android) return child;
     final buttons = MediaQuery.viewPaddingOf(context).bottom >= 32; // button bar ≈ 48dp, gesture handle ≈ 0–24dp
     if (!buttons) return child;
     return ColoredBox(
