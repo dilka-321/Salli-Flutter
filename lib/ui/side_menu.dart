@@ -199,7 +199,7 @@ class CardsListScreen extends StatelessWidget {
                 ),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('Available', style: TextStyle(color: p.muted, fontSize: 12)),
-                  Text(money(s.accBal(c), '${c['currency'] ?? s.base}'), style: TextStyle(fontWeight: FontWeight.w800, color: p.pos)),
+                  CountText(money(s.accBal(c), '${c['currency'] ?? s.base}'), style: TextStyle(fontWeight: FontWeight.w800, color: p.pos)),
                 ]),
               ]),
             ),

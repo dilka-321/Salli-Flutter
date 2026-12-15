@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../core/currency.dart';
 import '../core/store.dart';
@@ -51,11 +51,13 @@ class _GlassCardState extends State<GlassCard> {
               boxShadow: dark ? null : [BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 10, offset: const Offset(0, 2))],
             )
           : p.glass
-          // Liquid Glass: clear glass, soft shadow (top highlight + specular rim are painted below)
+          // frosted glass: milky white, bright rim, soft warm shadow
           ? BoxDecoration(
-              gradient: widget.gradient ?? kLiquidFill,
-              borderRadius: BorderRadius.circular(26),
-              boxShadow: kLiquidShadow,
+              gradient: widget.gradient ??
+                  const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xD9FFFFFF), Color(0x99FFFFFF)]),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withOpacity(.75), width: 1.2),
+              boxShadow: [BoxShadow(color: const Color(0xFF7A3B26).withOpacity(.14), blurRadius: 28, offset: const Offset(0, 12), spreadRadius: -12)],
             )
           : BoxDecoration(
               color: widget.gradient == null ? p.card : null,
@@ -69,7 +71,7 @@ class _GlassCardState extends State<GlassCard> {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(p.apple ? 16 : p.glass ? 26 : 24),
+          borderRadius: BorderRadius.circular(p.apple ? 16 : 24),
           onTapDown: onTap == null ? null : (_) => _press(true),
           onTapCancel: onTap == null ? null : () => _press(false),
           onTapUp: onTap == null ? null : (_) => _press(false),
@@ -79,13 +81,7 @@ class _GlassCardState extends State<GlassCard> {
                   HapticFeedback.selectionClick();
                   onTap();
                 },
-          child: p.glass
-              ? CustomPaint(
-                  painter: const LiquidSheenPainter(26),
-                  foregroundPainter: LiquidRimPainter(26, strength: _down ? 1.25 : 1), // rim brightens under the finger
-                  child: Padding(padding: widget.padding, child: widget.child),
-                )
-              : Padding(padding: widget.padding, child: widget.child),
+          child: Padding(padding: widget.padding, child: widget.child),
         ),
       ),
     );
@@ -164,8 +160,8 @@ class TxTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(money(s.tBase(t), s.base), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15.5, fontFeatures: const [FontFeature.tabularFigures()])),
-            if (c != s.base) Text(money(toD(t['amount']), c), style: TextStyle(color: color.withOpacity(.75), fontSize: 12)),
+            CountText(money(s.tBase(t), s.base), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15.5, fontFeatures: const [FontFeature.tabularFigures()])),
+            if (c != s.base) CountText(money(toD(t['amount']), c), style: TextStyle(color: color.withOpacity(.75), fontSize: 12)),
           ]),
         ]),
       ),
@@ -257,16 +253,11 @@ class _ApplePageRoute<T> extends CupertinoPageRoute<T> {
   Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
 }
 
-/// Page route used for every page: on iPhone (every style) and in the Apple style → iOS push with the
-/// swipe-from-the-left-edge back gesture; other styles on Android → fast slide-and-fade.
+/// Page route used for every page: Apple style → iOS push with swipe-back; other styles → fast slide-and-fade.
 Route<T> pageRoute<T>(Widget page) {
   final ctx = rootNavKey.currentContext;
   final apple = ctx != null && (Theme.of(ctx).extension<Palette>()?.apple ?? false);
-  final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
-  if (apple || iPhone) {
-    // glass look: the page carries its own backdrop so the page underneath doesn't show through while sliding
-    return _ApplePageRoute<T>(builder: (c) => Palette.of(c).glass ? GlassBackdrop(child: page) : page);
-  }
+  if (apple) return _ApplePageRoute<T>(builder: (_) => page);
   return _fadeRoute<T>(page);
 }
 
@@ -300,10 +291,142 @@ class CountUpMoney extends StatelessWidget {
   final String cur;
   final TextStyle? style;
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value),
-        duration: const Duration(milliseconds: 900),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, __) => Text(money(v, cur), style: style),
-      );
+  Widget build(BuildContext context) => CountText(money(value, cur), style: style); // counts up on open and on coming back
+}
+
+/// A page's bottom button bar (Save etc.) rides above the keyboard, like Add Expense, so it can always be reached.
+Widget? kbLift(Widget? w) => w == null ? null : Builder(builder: (c) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom), child: w));
+
+/// Keyboard helpers for every page:
+/// - a slim "Done" bar sits on top of any open keyboard (the iPhone number pad has no Done key), and pages make room for it;
+/// - tapping anywhere outside a text box hides the keyboard.
+class KeyboardDone extends StatelessWidget {
+  const KeyboardDone({super.key, required this.child});
+  final Widget child;
+  static const _h = 42.0;
+
+  static void hide() => FocusManager.instance.primaryFocus?.unfocus();
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final kb = mq.viewInsets.bottom;
+    final open = kb > 80;
+    final p = Palette.of(context);
+    return Stack(children: [
+      Positioned.fill(
+        child: MediaQuery(
+          data: open ? mq.copyWith(viewInsets: mq.viewInsets.copyWith(bottom: kb + _h)) : mq,
+          child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: hide, child: child),
+        ),
+      ),
+      if (open)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: kb,
+          height: _h,
+          child: Material(
+            color: p.card,
+            child: DecoratedBox(
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+              child: Row(children: [
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: hide,
+                  icon: Icon(Icons.keyboard_hide_rounded, size: 18, color: p.accent),
+                  label: Text('Done', style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 6),
+              ]),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Lets money figures replay their count-up when you come back to a page.
+final CountRouteObserver countRouteObserver = CountRouteObserver();
+
+class CountRouteObserver extends RouteObserver<ModalRoute<dynamic>> {
+  /// true when the page just closed was a full page (not a sheet, menu or dialog)
+  bool lastPopWasPage = false;
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    lastPopWasPage = route is PageRoute;
+    super.didPop(route, previousRoute);
+  }
+}
+
+final _moneyRx = RegExp(r'^([-+]?[^\d\s]*\s?)(\d{1,3}(?:,\d{3})*)(\.\d+)?$');
+final _fmtCache = <int, NumberFormat>{};
+
+/// A money figure ("Rs 1,234.50") that counts up from zero when its page opens and again when you
+/// return to the page. Anything that isn't a money figure is shown as plain text.
+class CountText extends StatefulWidget {
+  const CountText(this.text, {super.key, this.style, this.maxLines, this.overflow, this.textAlign, this.softWrap});
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final TextAlign? textAlign;
+  final bool? softWrap;
+  @override
+  State<CountText> createState() => _CountTextState();
+}
+
+class _CountTextState extends State<CountText> with SingleTickerProviderStateMixin, RouteAware {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
+  ModalRoute<dynamic>? _route;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = ModalRoute.of(context);
+    if (r != _route) {
+      if (_route != null) countRouteObserver.unsubscribe(this);
+      _route = r;
+      if (r != null) countRouteObserver.subscribe(this, r);
+    }
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) _c.value = 1;
+  }
+
+  @override
+  void didPopNext() {
+    if (mounted && countRouteObserver.lastPopWasPage && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    if (_route != null) countRouteObserver.unsubscribe(this);
+    _c.dispose();
+    super.dispose();
+  }
+
+  Text _t(String v) => Text(v, style: widget.style, maxLines: widget.maxLines, overflow: widget.overflow, textAlign: widget.textAlign, softWrap: widget.softWrap);
+
+  @override
+  Widget build(BuildContext context) {
+    final m = _moneyRx.firstMatch(widget.text.trim());
+    if (m == null) return _t(widget.text);
+    final dec = m.group(3) == null ? 0 : m.group(3)!.length - 1;
+    final full = double.tryParse('${m.group(2)!.replaceAll(',', '')}${m.group(3) ?? ''}') ?? 0;
+    if (full == 0) return _t(widget.text);
+    final f = _fmtCache[dec] ??= NumberFormat(dec > 0 ? '#,##0.${'0' * dec}' : '#,##0', 'en_US');
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) {
+        if (_c.value >= 1) return _t(widget.text);
+        final v = full * Curves.easeOutCubic.transform(_c.value);
+        return _t('${m.group(1)}${f.format(v)}');
+      },
+    );
+  }
 }

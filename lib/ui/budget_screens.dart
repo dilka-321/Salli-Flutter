@@ -46,19 +46,19 @@ class BudgetTab extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Total budgeted', style: TextStyle(color: p.muted)),
-                      Text(moneyB(s, tot), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                      CountText(moneyB(s, tot), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 10),
                       Row(children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('Spent', style: TextStyle(color: p.muted, fontSize: 12)),
-                            Text(moneyB(s, sp), style: TextStyle(color: p.neg, fontWeight: FontWeight.w700)),
+                            CountText(moneyB(s, sp), style: TextStyle(color: p.neg, fontWeight: FontWeight.w700)),
                           ]),
                         ),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(tot - sp >= 0 ? 'Left' : 'Over', style: TextStyle(color: p.muted, fontSize: 12)),
-                            Text(moneyB(s, (tot - sp).abs()), style: TextStyle(color: tot - sp >= 0 ? p.pos : p.neg, fontWeight: FontWeight.w700)),
+                            CountText(moneyB(s, (tot - sp).abs()), style: TextStyle(color: tot - sp >= 0 ? p.pos : p.neg, fontWeight: FontWeight.w700)),
                           ]),
                         ),
                       ]),
@@ -186,7 +186,7 @@ class BudgetViewScreen extends StatelessWidget {
                       Text('${s.cat(r.key)?['icon'] ?? '📦'}', style: const TextStyle(fontSize: 20)),
                       const SizedBox(width: 10),
                       Expanded(child: Text('${s.cat(r.key)?['name'] ?? 'Category'}', style: const TextStyle(fontWeight: FontWeight.w600))),
-                      Text(moneyB(s, r.value), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      CountText(moneyB(s, r.value), style: const TextStyle(fontWeight: FontWeight.w800)),
                     ]),
                     const SizedBox(height: 6),
                     ProgressBar(sp > 0 ? r.value / sp : 0, color: p.accent, height: 6),

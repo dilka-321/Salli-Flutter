@@ -133,7 +133,7 @@ class _MonthlyPlansScreenState extends State<MonthlyPlansScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     Expanded(child: Text('${pl['name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                    Text(moneyB(s, inc - tot), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
+                    CountText(moneyB(s, inc - tot), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
                   ]),
                   Text(_fML('${pl['month']}'), style: TextStyle(color: p.muted, fontSize: 12.5)),
                   Divider(height: 18, color: p.line),
@@ -271,7 +271,7 @@ class PlanDetailScreen extends StatelessWidget {
                     ]),
                   ),
                   const SizedBox(width: 8),
-                  Text(moneyB(s, toD(x['amount'])), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  CountText(moneyB(s, toD(x['amount'])), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ]),
               );
             }),
@@ -305,7 +305,7 @@ class PlanDetailScreen extends StatelessWidget {
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Remaining Amount', style: TextStyle(color: p.muted)),
-            Text(moneyB(s, inc - tot), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: inc - tot < 0 ? p.neg : p.pos)),
+            CountText(moneyB(s, inc - tot), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: inc - tot < 0 ? p.neg : p.pos)),
           ]),
         ),
         const SizedBox(height: 12),
@@ -313,7 +313,7 @@ class PlanDetailScreen extends StatelessWidget {
           for (final x in [('Expenses', a.exp), ('Loan Payments', a.loan), ('Credit Card Payments', a.card), ('Saving Goals', a.goal)])
             GlassCard(
               padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.$1, style: TextStyle(color: p.muted, fontSize: 12.5)), Text(moneyB(s, x.$2), style: const TextStyle(fontWeight: FontWeight.w800))]),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.$1, style: TextStyle(color: p.muted, fontSize: 12.5)), CountText(moneyB(s, x.$2), style: const TextStyle(fontWeight: FontWeight.w800))]),
             ),
         ]),
         if (tot > 0) ...[
@@ -656,12 +656,12 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
     String hv(double v) => hide ? '••••' : moneyB(s, v);
     return Scaffold(
       appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${widget.existing != null ? 'Edit' : 'Create'} Monthly Plan'), Text('Build your plan in a few simple steps', style: TextStyle(color: p.muted, fontSize: 12.5))])),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton.icon(icon: const Icon(Icons.check_rounded), label: Text(widget.existing != null ? 'Save Plan' : 'Create Plan'), onPressed: _save),
         ),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         TextField(controller: name, decoration: InputDecoration(labelText: 'Plan name', hintText: 'e.g. February budget', errorText: errName, prefixIcon: const Icon(Icons.notes_rounded))),
         const SizedBox(height: 12),
@@ -734,7 +734,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                       EmojiTile(l.$1, size: 42),
                       const SizedBox(width: 12),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l.$2, style: const TextStyle(fontWeight: FontWeight.w800)), Text('${l.$3}${_curNote(s, x)}', style: TextStyle(color: p.muted, fontSize: 12.5))])),
-                      Text(moneyB(s, toD(x['amount'])), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      CountText(moneyB(s, toD(x['amount'])), style: const TextStyle(fontWeight: FontWeight.w800)),
                       IconButton(onPressed: () => _itemMenu(sc.$1, i), icon: const Icon(Icons.more_vert_rounded)),
                     ]),
                   );

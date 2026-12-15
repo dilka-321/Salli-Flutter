@@ -240,7 +240,7 @@ Widget kvRow(Palette p, String k, String v, {Color? color, bool bold = false, St
           ]),
         ),
         const SizedBox(width: 10),
-        Text(v, style: TextStyle(fontWeight: FontWeight.w700, color: color, fontFeatures: const [FontFeature.tabularFigures()])),
+        CountText(v, style: TextStyle(fontWeight: FontWeight.w700, color: color, fontFeatures: const [FontFeature.tabularFigures()])),
       ]),
     );
 

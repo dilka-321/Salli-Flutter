@@ -146,7 +146,7 @@ class _ReportConfigScreenState extends State<ReportConfigScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Report by Income & Expense Category')),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton(
@@ -163,7 +163,7 @@ class _ReportConfigScreenState extends State<ReportConfigScreen> {
             child: const Text('Generate Report'),
           ),
         ),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Quick Date Options', style: TextStyle(fontWeight: FontWeight.w800))),
         for (final o in opts) opt(o.$1, o.$2, o.$3, o.$4, o.$5),

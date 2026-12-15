@@ -46,7 +46,7 @@ class _AssetsScreenState extends State<AssetsScreen> {
           gradient: LinearGradient(colors: [Color.alphaBlend(p.pos.withOpacity(.16), p.card), p.card]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Total asset value', style: TextStyle(color: p.muted)),
-            Text(moneyB(s, tot), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.pos)),
+            CountText(moneyB(s, tot), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.pos)),
             Text('Plus ${moneyB(s, s.totalBalance)} in your accounts', style: TextStyle(color: p.muted, fontSize: 12.5)),
           ]),
         ),
@@ -56,7 +56,7 @@ class _AssetsScreenState extends State<AssetsScreen> {
             padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
             child: Row(children: [
               Expanded(child: Text('${s.atype(e.key)?['icon'] ?? ''} ${s.atype(e.key)?['name'] ?? 'Other'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-              Text(moneyB(s, e.value.fold(0.0, (a, x) => a + s.assetBase(x))), style: const TextStyle(fontWeight: FontWeight.w800)),
+              CountText(moneyB(s, e.value.fold(0.0, (a, x) => a + s.assetBase(x))), style: const TextStyle(fontWeight: FontWeight.w800)),
             ]),
           ),
           for (final a in e.value)
@@ -204,7 +204,7 @@ class _AssetFormScreenState extends State<AssetFormScreen> {
     final mi = fd ? v * r / 100 / (basis == 'monthly' ? 1 : 12) : 0.0;
     return Scaffold(
       appBar: AppBar(title: Text(widget.existing != null ? 'Edit Asset' : 'Add Asset')),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: const Text('Save')))),
+      bottomNavigationBar: kbLift(SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: const Text('Save'))))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         TextField(controller: name, decoration: InputDecoration(labelText: 'Name', hintText: fd ? 'e.g. BOC 12-month FD' : 'e.g. Toyota Aqua')),
         const SizedBox(height: 12),

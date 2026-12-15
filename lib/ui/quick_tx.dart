@@ -935,7 +935,7 @@ class _AccRowState extends State<_AccRow> {
                   if (on) ...[const SizedBox(width: 4), Icon(Icons.check_circle_rounded, size: 13, color: p.accent)],
                 ]),
                 const SizedBox(height: 2),
-                Text(money(b, '${a['currency']}'), style: TextStyle(color: p.muted, fontSize: 11)),
+                CountText(money(b, '${a['currency']}'), style: TextStyle(color: p.muted, fontSize: 11)),
               ]),
             ),
           );

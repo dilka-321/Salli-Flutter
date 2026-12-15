@@ -56,14 +56,14 @@ class OverviewScreen extends StatelessWidget {
                 if (liab) Text(g.items.map((x) => x.name).join(', '), style: TextStyle(color: p.muted, fontSize: 12)),
               ]),
             ),
-            Text(moneyB(s, g.v), style: TextStyle(fontWeight: FontWeight.w800, color: col)),
+            CountText(moneyB(s, g.v), style: TextStyle(fontWeight: FontWeight.w800, color: col)),
           ]),
           if (showItems)
             Padding(
               padding: const EdgeInsets.only(left: 44, top: 2),
               child: Column(children: [
                 for (final x in g.items)
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(x.name, style: TextStyle(color: p.muted, fontSize: 13))), Text(moneyB(s, x.v), style: TextStyle(color: p.muted, fontSize: 13))])),
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(x.name, style: TextStyle(color: p.muted, fontSize: 13))), CountText(moneyB(s, x.v), style: TextStyle(color: p.muted, fontSize: 13))])),
               ]),
             ),
         ]),
@@ -97,7 +97,7 @@ class OverviewScreen extends StatelessWidget {
               Badge2('This month', color: p.muted),
             ]),
             const SizedBox(height: 6),
-            Text(moneyB(s, n.net), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.pos)),
+            CountText(moneyB(s, n.net), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.pos)),
             const SizedBox(height: 6),
             Row(children: [Text('Your financial position ', style: TextStyle(color: p.muted, fontSize: 13)), Badge2('● ${hl.$1}', color: hl.$2)]),
             const SizedBox(height: 8),
@@ -106,8 +106,8 @@ class OverviewScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         tileGrid([
-          GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL ASSETS', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), FittedBox(child: Text(moneyB(s, n.A), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))), const SizedBox(height: 6), Badge2(ch(n.chA), color: p.pos)])),
-          GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL LIABILITIES', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), FittedBox(child: Text(moneyB(s, n.L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))), const SizedBox(height: 6), Badge2(ch(n.chL), color: p.neg)])),
+          GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL ASSETS', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), FittedBox(child: CountText(moneyB(s, n.A), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))), const SizedBox(height: 6), Badge2(ch(n.chA), color: p.pos)])),
+          GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL LIABILITIES', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), FittedBox(child: CountText(moneyB(s, n.L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))), const SizedBox(height: 6), Badge2(ch(n.chL), color: p.neg)])),
         ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
@@ -118,7 +118,7 @@ class OverviewScreen extends StatelessWidget {
             Row(children: [
               Icon(Icons.account_balance_wallet_outlined, color: p.pos),
               const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL ASSETS', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), Text(moneyB(s, n.A), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), Text('${ch(n.chA)} this period', style: TextStyle(color: p.pos, fontSize: 12))])),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL ASSETS', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), CountText(moneyB(s, n.A), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), Text('${ch(n.chA)} this period', style: TextStyle(color: p.pos, fontSize: 12))])),
             ]),
             Divider(color: p.line),
             if (n.groups.isEmpty) Text('No assets yet.', style: TextStyle(color: p.muted)),
@@ -131,7 +131,7 @@ class OverviewScreen extends StatelessWidget {
             Row(children: [
               Icon(Icons.account_balance_rounded, color: p.neg),
               const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL LIABILITIES', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), Text(moneyB(s, n.L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), Text('${ch(n.chL)} this period', style: TextStyle(color: p.neg, fontSize: 12))])),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TOTAL LIABILITIES', style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w800)), CountText(moneyB(s, n.L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), Text('${ch(n.chL)} this period', style: TextStyle(color: p.neg, fontSize: 12))])),
             ]),
             Divider(color: p.line),
             if (n.lgroups.isEmpty) Text('No liabilities.', style: TextStyle(color: p.muted)),
@@ -143,11 +143,11 @@ class OverviewScreen extends StatelessWidget {
           child: Column(children: [
             Ring(pa, center: '${(pa * 100).round()}%', caption: 'Assets', color: p.pos, size: 150),
             const SizedBox(height: 14),
-            Row(children: [Container(width: 9, height: 9, decoration: BoxDecoration(color: p.pos, shape: BoxShape.circle)), const SizedBox(width: 8), const Expanded(child: Text('Assets')), Text(moneyB(s, n.A), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)), Text('  ${(pa * 100).toStringAsFixed(1)}%', style: TextStyle(color: p.muted, fontSize: 12))]),
+            Row(children: [Container(width: 9, height: 9, decoration: BoxDecoration(color: p.pos, shape: BoxShape.circle)), const SizedBox(width: 8), const Expanded(child: Text('Assets')), CountText(moneyB(s, n.A), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)), Text('  ${(pa * 100).toStringAsFixed(1)}%', style: TextStyle(color: p.muted, fontSize: 12))]),
             const SizedBox(height: 6),
             ProgressBar(pa, color: p.pos),
             const SizedBox(height: 10),
-            Row(children: [Container(width: 9, height: 9, decoration: BoxDecoration(color: p.neg, shape: BoxShape.circle)), const SizedBox(width: 8), const Expanded(child: Text('Liabilities')), Text(moneyB(s, n.L), style: TextStyle(color: p.neg, fontWeight: FontWeight.w800)), Text('  ${tot != 0 ? (n.L / tot * 100).toStringAsFixed(1) : '0.0'}%', style: TextStyle(color: p.muted, fontSize: 12))]),
+            Row(children: [Container(width: 9, height: 9, decoration: BoxDecoration(color: p.neg, shape: BoxShape.circle)), const SizedBox(width: 8), const Expanded(child: Text('Liabilities')), CountText(moneyB(s, n.L), style: TextStyle(color: p.neg, fontWeight: FontWeight.w800)), Text('  ${tot != 0 ? (n.L / tot * 100).toStringAsFixed(1) : '0.0'}%', style: TextStyle(color: p.muted, fontSize: 12))]),
           ]),
         ),
         const SizedBox(height: 12),

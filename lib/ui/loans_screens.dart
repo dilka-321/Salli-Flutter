@@ -78,11 +78,11 @@ class _LoansScreenState extends State<LoansScreen> {
                   Row(children: [
                     Expanded(child: Text('Remaining', style: TextStyle(color: p.muted, fontSize: 13))),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(money(r, c), style: TextStyle(color: p.neg, fontWeight: FontWeight.w800)),
+                      CountText(money(r, c), style: TextStyle(color: p.neg, fontWeight: FontWeight.w800)),
                       if (c != s.base) Text('≈ ${moneyB(s, s.loanRemainB(l))}', style: TextStyle(color: p.muted, fontSize: 11.5)),
                     ]),
                   ]),
-                  if (r > 0 && s.hasTenure(l)) Row(children: [Expanded(child: Text('Monthly EMI', style: TextStyle(color: p.muted, fontSize: 12))), Text(money(s.emiOf(l), c), style: TextStyle(color: p.muted, fontSize: 12))]),
+                  if (r > 0 && s.hasTenure(l)) Row(children: [Expanded(child: Text('Monthly EMI', style: TextStyle(color: p.muted, fontSize: 12))), CountText(money(s.emiOf(l), c), style: TextStyle(color: p.muted, fontSize: 12))]),
                 ]),
               );
             }),
@@ -150,7 +150,7 @@ class LoanDetailScreen extends StatelessWidget {
           ),
         ]),
       ]),
-      bottomNavigationBar: r <= 0
+      bottomNavigationBar: kbLift(r <= 0
           ? null
           : SafeArea(
               child: Padding(
@@ -162,7 +162,7 @@ class LoanDetailScreen extends StatelessWidget {
                   onPressed: () => _payChoice(context, id),
                 ),
               ),
-            ),
+            )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         GlassCard(
           gradient: LinearGradient(colors: [Color.alphaBlend(p.pos.withOpacity(.16), p.card), p.card]),
@@ -174,7 +174,7 @@ class LoanDetailScreen extends StatelessWidget {
             if (od != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Instalment #${od.k} was due ${fmtDate(od.d)} · ${od.days} day${od.days > 1 ? 's' : ''} overdue', style: TextStyle(color: p.neg, fontSize: 12.5))),
             const SizedBox(height: 8),
             Text('Remaining Balance', style: TextStyle(color: p.muted)),
-            Text(M(r), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.pos)),
+            CountText(M(r), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.pos)),
             if (c != s.base) Text('≈ ${moneyB(s, s.loanRemainB(l))}', style: TextStyle(color: p.muted)),
             const SizedBox(height: 8),
             ProgressBar(tot > 0 ? paid / tot : 0, color: _blue),
@@ -212,7 +212,7 @@ class LoanDetailScreen extends StatelessWidget {
                         Text('Interest ${M(x.it)} · Principal ${M(x.pr)}', style: TextStyle(color: p.muted, fontSize: 12)),
                       ]),
                     ),
-                    Text(M(e), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    CountText(M(e), style: const TextStyle(fontWeight: FontWeight.w800)),
                   ]),
                 ),
             ]),
@@ -803,7 +803,7 @@ class _LoanFormScreenState extends State<LoanFormScreen> {
     final tmp = <String, dynamic>{'currency': currency, 'rates': _rates(s)};
     return Scaffold(
       appBar: AppBar(title: Text(widget.existing != null ? 'Edit Loan' : 'Add Loan')),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: const Text('Save')))),
+      bottomNavigationBar: kbLift(SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: const Text('Save'))))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         SegmentedButton<String>(
           segments: const [ButtonSegment(value: 'bank', label: Text('Bank Loan')), ButtonSegment(value: 'personal', label: Text('Personal Loan'))],

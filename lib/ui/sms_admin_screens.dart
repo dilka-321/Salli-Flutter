@@ -176,7 +176,7 @@ class SmsDraftsScreen extends StatelessWidget {
                       Text('${s.cat(d['catId']?.toString())?['name'] ?? ''} · ${s.accName(d['accId'])} · ${fmtDate('${d['date']}')}', style: TextStyle(color: p.muted, fontSize: 12)),
                     ]),
                   ),
-                  Text(money(toD(d['amount']), s.accCur(d['accId']?.toString())), style: TextStyle(fontWeight: FontWeight.w800, color: d['type'] == 'income' ? p.pos : p.neg)),
+                  CountText(money(toD(d['amount']), s.accCur(d['accId']?.toString())), style: TextStyle(fontWeight: FontWeight.w800, color: d['type'] == 'income' ? p.pos : p.neg)),
                 ]),
                 const SizedBox(height: 8),
                 Container(

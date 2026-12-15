@@ -23,7 +23,7 @@ void showNetCashFlowSheet(BuildContext context) {
             padding: const EdgeInsets.symmetric(vertical: 7),
             child: Row(children: [
               Expanded(child: Text(l, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 15 : 14))),
-              Text(money(v, s.base), style: TextStyle(color: col, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, fontSize: bold ? 15 : 14)),
+              CountText(money(v, s.base), style: TextStyle(color: col, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, fontSize: bold ? 15 : 14)),
             ]),
           );
       return SafeArea(
@@ -47,14 +47,15 @@ void showNetCashFlowSheet(BuildContext context) {
 
 /// Filters for the cash-flow transactions page.
 class CashFilter {
-  CashFilter({required this.mode, this.allTime = false, required this.month, this.name = '', this.amount = '', Set<String>? cats}) : cats = cats ?? <String>{};
+  CashFilter({required this.mode, this.allTime = false, required this.month, this.name = '', this.amount = '', Set<String>? cats, this.from, this.to}) : cats = cats ?? <String>{};
+  String? from, to; // an exact date range (from Analytics); cleared when another month is picked
   String mode; // all | income | expense | cashin | cashout
   bool allTime;
   String month; // yyyy-mm
   String name, amount;
   Set<String> cats;
 
-  CashFilter copy() => CashFilter(mode: mode, allTime: allTime, month: month, name: name, amount: amount, cats: {...cats});
+  CashFilter copy() => CashFilter(mode: mode, allTime: allTime, month: month, name: name, amount: amount, cats: {...cats}, from: from, to: to);
 
   /// Number of active filters (shown on the Filters badge and the Apply button).
   int get count => (allTime ? 0 : 1) + (mode == 'all' ? 0 : 1) + (name.trim().isEmpty ? 0 : 1) + (amount.trim().isEmpty ? 0 : 1) + (cats.isEmpty ? 0 : 1);
@@ -71,14 +72,15 @@ class CashFilter {
 
 /// Cash In / Cash Out (or Income / Expense / All) transactions with a Filters sheet.
 class CashFlowTxnsScreen extends StatefulWidget {
-  const CashFlowTxnsScreen({super.key, required this.mode});
+  const CashFlowTxnsScreen({super.key, required this.mode, this.from, this.to});
   final String mode;
+  final String? from, to;
   @override
   State<CashFlowTxnsScreen> createState() => _CashFlowTxnsScreenState();
 }
 
 class _CashFlowTxnsScreenState extends State<CashFlowTxnsScreen> {
-  late CashFilter f = CashFilter(mode: widget.mode, month: ym(today()));
+  late CashFilter f = CashFilter(mode: widget.mode, month: widget.from != null ? ym(widget.from!) : ym(today()), from: widget.from, to: widget.to);
 
   bool _modeOk(AppStore s, J t) => switch (f.mode) {
         'income' => s.isInc(t),
@@ -98,7 +100,7 @@ class _CashFlowTxnsScreenState extends State<CashFlowTxnsScreen> {
     }
     return s.txns.where((t) {
       final d = '${t['date'] ?? ''}';
-      if (!f.allTime && (d.compareTo(monthStart(f.month)) < 0 || d.compareTo(monthEnd(f.month)) > 0)) return false;
+      if (!f.allTime && (d.compareTo(f.from ?? monthStart(f.month)) < 0 || d.compareTo(f.to ?? monthEnd(f.month)) > 0)) return false;
       if (f.mode == 'cashin' || f.mode == 'cashout' || f.mode == 'income' || f.mode == 'expense') {
         final a = s.acc(t['accId']);
         if (!(a?['include'] != false || a?['type'] == 'credit')) return false; // same as the Home totals
@@ -123,7 +125,10 @@ class _CashFlowTxnsScreenState extends State<CashFlowTxnsScreen> {
           child: TextButton.icon(
             onPressed: () async {
               final r = await showCashFilterSheet(context, f);
-              if (r != null) setState(() => f = r);
+              if (r != null) {
+                if (r.allTime || r.month != f.month) r.from = r.to = null;
+                setState(() => f = r);
+              }
             },
             icon: Badge(
               isLabelVisible: f.count > 0,
@@ -136,6 +141,17 @@ class _CashFlowTxnsScreenState extends State<CashFlowTxnsScreen> {
         ),
       ]),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 40), children: [
+        if (!f.allTime && f.from != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: GlassCard(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Row(children: [
+                Expanded(child: Text('${fmtDate(f.from!)} – ${fmtDate(f.to ?? f.from!)}', style: TextStyle(color: p.muted, fontSize: 13))),
+                CountText(money(list.fold(0.0, (a, t) => a + s.tBase(t)), s.base), style: TextStyle(fontWeight: FontWeight.w800, color: f.mode == 'income' || f.mode == 'cashin' ? p.pos : p.neg)),
+              ]),
+            ),
+          ),
         if (list.isEmpty) const EmptyNote('No transactions match these filters.') else TxGroups(list: list, onOpen: (t) => showTxDetail(context, t)),
       ]),
     );

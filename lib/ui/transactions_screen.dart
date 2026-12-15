@@ -113,7 +113,7 @@ void showTxDetail(BuildContext context, J t) {
             Expanded(child: Text(s.txTitle(t), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 16),
-          Text(money(toD(t['amount']), c), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: inc ? p.pos : p.neg)),
+          CountText(money(toD(t['amount']), c), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: inc ? p.pos : p.neg)),
           if (c != s.base) Text('≈ ${money(s.tBase(t), s.base)}', style: TextStyle(color: p.muted)),
           const SizedBox(height: 14),
           _kv(p, 'Type', inc ? 'Income' : 'Expense'),

@@ -228,7 +228,7 @@ class GoalDetailScreen extends StatelessWidget {
           ),
         ]),
       ]),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: Row(children: [
@@ -237,7 +237,7 @@ class GoalDetailScreen extends StatelessWidget {
             Expanded(child: FilledButton.icon(icon: const Icon(Icons.add_rounded), label: const Text('Add Money'), onPressed: () => _money(context, 1))),
           ]),
         ),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         GlassCard(
           gradient: LinearGradient(colors: [Color.alphaBlend(p.pos.withOpacity(.16), p.card), p.card]),
@@ -247,7 +247,7 @@ class GoalDetailScreen extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Saved', style: TextStyle(color: p.muted)),
-                FittedBox(child: Text(moneyB(s, sv), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.pos))),
+                FittedBox(child: CountText(moneyB(s, sv), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.pos))),
                 Text('of ${moneyB(s, tg)}', style: TextStyle(color: p.muted)),
               ]),
             ),

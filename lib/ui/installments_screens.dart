@@ -85,7 +85,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
             const SizedBox(height: 8),
             Text('$n', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
             Text(l, style: TextStyle(color: p.muted, fontSize: 12)),
-            FittedBox(child: Text(moneyB(s, v), style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700))),
+            FittedBox(child: CountText(moneyB(s, v), style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700))),
           ]),
         );
     return [
@@ -95,10 +95,10 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Total Outstanding', style: TextStyle(color: p.muted)),
-              Text(moneyB(s, out), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              CountText(moneyB(s, out), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Paid so far', style: TextStyle(color: p.muted, fontSize: 12)), Text(moneyB(s, paid), style: const TextStyle(fontWeight: FontWeight.w700))])),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Paid so far', style: TextStyle(color: p.muted, fontSize: 12)), CountText(moneyB(s, paid), style: const TextStyle(fontWeight: FontWeight.w700))])),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Overall Progress', style: TextStyle(color: p.muted, fontSize: 12)), Text('${(pc * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w700))])),
               ]),
             ]),
@@ -129,7 +129,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(moneyB(s, toD(nexts[0].$1['amount'])), style: const TextStyle(fontWeight: FontWeight.w800)),
+              CountText(moneyB(s, toD(nexts[0].$1['amount'])), style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(_short(nexts[0].$2), style: TextStyle(color: p.muted, fontSize: 12)),
             ]),
           ]),
@@ -141,7 +141,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
           Text('UPCOMING COMMITMENT', style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w800)),
           Text('Next 30 days · ${in30.length} payments due', style: TextStyle(color: p.muted, fontSize: 13)),
           const SizedBox(height: 6),
-          Text(moneyB(s, sumOf(in30)), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          CountText(moneyB(s, sumOf(in30)), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           Text('Total amount due', style: TextStyle(color: p.muted, fontSize: 12.5)),
           const SizedBox(height: 10),
           Row(children: [
@@ -271,14 +271,14 @@ class _InstDetailScreenState extends State<InstDetailScreen> {
           ),
         ]),
       ]),
-      bottomNavigationBar: nx == null
+      bottomNavigationBar: kbLift(nx == null
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                 child: FilledButton.icon(icon: const Icon(Icons.credit_card_rounded), label: const Text('Make Payment'), onPressed: () => _pay(x)),
               ),
-            ),
+            )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -293,7 +293,7 @@ class _InstDetailScreenState extends State<InstDetailScreen> {
             ]),
             const SizedBox(height: 12),
             Text('Remaining Balance', style: TextStyle(color: p.muted)),
-            Text(moneyB(s, s.instRemain(x)), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            CountText(moneyB(s, s.instRemain(x)), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             ProgressBar(cnt > 0 ? n / cnt : 0, color: p.accent),
             const SizedBox(height: 6),
@@ -308,7 +308,7 @@ class _InstDetailScreenState extends State<InstDetailScreen> {
                   if (nx != null) Padding(padding: const EdgeInsets.only(top: 4), child: Badge2(_left(t, nx), color: nx.compareTo(t) < 0 ? p.neg : p.accent)),
                 ]),
               ),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Paid', style: TextStyle(color: p.muted, fontSize: 12)), Text(moneyB(s, s.instPaidAmt(x)), style: TextStyle(fontWeight: FontWeight.w800, color: p.pos))])),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Paid', style: TextStyle(color: p.muted, fontSize: 12)), CountText(moneyB(s, s.instPaidAmt(x)), style: TextStyle(fontWeight: FontWeight.w800, color: p.pos))])),
             ]),
           ]),
         ),
@@ -339,7 +339,7 @@ class _InstDetailScreenState extends State<InstDetailScreen> {
                       ]),
                     ),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(moneyB(s, amt), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      CountText(moneyB(s, amt), style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Badge2(paidAmt != null ? 'Paid' : late ? 'Overdue' : 'Due', color: paidAmt != null ? p.pos : late ? p.neg : p.muted),
                     ]),
@@ -559,7 +559,7 @@ class _InstWizardScreenState extends State<InstWizardScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('To pay in installments', style: TextStyle(color: p.muted, fontSize: 12)),
-                Text(moneyB(s, _fin), style: const TextStyle(fontWeight: FontWeight.w800)),
+                CountText(moneyB(s, _fin), style: const TextStyle(fontWeight: FontWeight.w800)),
                 if (_adv > 0) Text('after ${moneyB(s, _adv)} advance', style: TextStyle(color: p.muted, fontSize: 12)),
               ]),
             ),
@@ -581,7 +581,7 @@ class _InstWizardScreenState extends State<InstWizardScreen> {
           leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: _back),
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('New Installment'), Text('Step $step of 4', style: TextStyle(color: p.muted, fontSize: 12.5))]),
         ),
-        bottomNavigationBar: SafeArea(
+        bottomNavigationBar: kbLift(SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
             child: Row(children: [
@@ -589,7 +589,7 @@ class _InstWizardScreenState extends State<InstWizardScreen> {
               Expanded(child: FilledButton(onPressed: _next, child: Text(step < 4 ? 'Next' : 'Save'))),
             ]),
           ),
-        ),
+        )),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
           Row(children: [
             for (var i = 1; i <= 4; i++) ...[

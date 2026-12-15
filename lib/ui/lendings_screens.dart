@@ -68,7 +68,7 @@ class _LendingsScreenState extends State<LendingsScreen> {
                       ]),
                     ),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(money(shown, c), style: TextStyle(fontWeight: FontWeight.w800, color: tab == 'out' ? p.warn : p.pos)),
+                      CountText(money(shown, c), style: TextStyle(fontWeight: FontWeight.w800, color: tab == 'out' ? p.warn : p.pos)),
                       if (c != s.base) Text('≈ ${moneyB(s, s.lconv(x, shown, c, s.base))}', style: TextStyle(color: p.muted, fontSize: 11.5)),
                     ]),
                   ]),
@@ -312,16 +312,16 @@ class LendingDetailScreen extends StatelessWidget {
           ),
         ]),
       ]),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton.icon(icon: const Icon(Icons.credit_card_rounded), label: const Text('Receive Payment'), onPressed: () => _receive(context, x))),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         GlassCard(
           child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Total Amount', style: TextStyle(color: p.muted, fontSize: 12)), Text(M(amt), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))])),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Total Amount', style: TextStyle(color: p.muted, fontSize: 12)), CountText(M(amt), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))])),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('Remaining', style: TextStyle(color: p.muted, fontSize: 12)),
-              Text(M(rem), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: done ? p.pos : p.warn)),
+              CountText(M(rem), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: done ? p.pos : p.warn)),
               if (c != s.base) Text('≈ ${moneyB(s, s.lendRemainB(x))}', style: TextStyle(color: p.muted, fontSize: 11.5)),
             ]),
           ]),
@@ -367,7 +367,7 @@ class LendingDetailScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(M(toD(y['amount'])), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
+                      CountText(M(toD(y['amount'])), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
                       if (y['payCur'] != null && y['payCur'] != c) Text('Received ${money(toD(y['paid']), '${y['payCur']}')} · 1 ${y['payCur']} = ${toD(y['rate']).toStringAsFixed(4)} $c', style: TextStyle(color: p.muted, fontSize: 12)),
                       if (y['method'] == 'offset') Text('Settled against loan${s.loan('${y['loanId']}') != null ? ' · ${s.loan('${y['loanId']}')!['name']}' : ''}${s.offsetFx('${y['offsetId']}').abs() >= 0.01 ? ' · exchange ${s.offsetFx('${y['offsetId']}') > 0 ? 'gain' : 'loss'} ${money(s.offsetFx('${y['offsetId']}').abs(), s.base)}' : ''}', style: TextStyle(color: p.accent, fontSize: 12)),
                       if (y['method'] == 'expense') Text('Settled against expense${s.cat(y['catId']) != null ? ' · ${s.cat(y['catId'])!['name']}' : ''}', style: TextStyle(color: p.warn, fontSize: 12)),
@@ -536,7 +536,7 @@ class _LendingFormScreenState extends State<LendingFormScreen> {
     final tmp = <String, dynamic>{'currency': currency, 'rates': _rates(s)};
     return Scaffold(
       appBar: AppBar(title: Text(x != null ? 'Edit Lending' : 'New Lending')),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: Text(x != null ? 'Save changes' : 'Save')))),
+      bottomNavigationBar: kbLift(SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: Text(x != null ? 'Save changes' : 'Save'))))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         TextField(controller: name, decoration: const InputDecoration(labelText: "Person's name")),
         const SizedBox(height: 12),

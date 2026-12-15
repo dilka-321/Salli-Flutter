@@ -252,7 +252,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
                       leading: Icon(s.isCard(a) ? Icons.credit_card_rounded : Icons.account_balance_wallet_outlined, color: p.fg.withOpacity(.75)),
                       title: Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(money(s.accBal(a), '${a['currency']}'), style: TextStyle(color: p.muted, fontSize: 12.5)),
+                      subtitle: CountText(money(s.accBal(a), '${a['currency']}'), style: TextStyle(color: p.muted, fontSize: 12.5)),
                       trailing: cur == a['id'] ? Icon(Icons.check_rounded, color: p.accent) : null,
                       onTap: () => Navigator.pop(c, '${a['id']}'),
                     ),

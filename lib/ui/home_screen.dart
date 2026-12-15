@@ -89,8 +89,8 @@ class HomeScreen extends StatelessWidget {
                         child: GlassCard(
                 onTap: () => showNetCashFlowSheet(context),
                 gradient: p.glass
-                    // Liquid Glass: coral-tinted glass hero card
-                    ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xE6F58A6E), Color(0xDDE0503A), Color(0xE6D2402C)], stops: [0, .55, 1])
+                    // glass look: warm coral hero card
+                    ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F0785C), Color(0xF2D9442E)])
                     : p.apple
                     ? null // Apple: clean white card
                     : LinearGradient(
@@ -185,7 +185,7 @@ Widget _accountsCard(BuildContext context, AppStore s, Palette p) => GlassCard(
                       Icon(Icons.credit_card_rounded, size: 18, color: p.muted),
                       const SizedBox(width: 10),
                       Expanded(child: Text('Credit cards available', style: TextStyle(color: p.muted))),
-                      Text(money(s.cards.fold(0.0, (a, c) => a + s.conv(s.accBal(c), '${c['currency']}', s.base)), s.base), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      CountText(money(s.cards.fold(0.0, (a, c) => a + s.conv(s.accBal(c), '${c['currency']}', s.base)), s.base), style: const TextStyle(fontWeight: FontWeight.w700)),
                     ]),
                   ],
                 ]),
@@ -207,7 +207,7 @@ void _showAllBalancesSheet(BuildContext context) {
         child: SafeArea(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), children: [
             Text('All Accounts Balance', style: TextStyle(color: p.muted, fontSize: 13)),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(money(tot, s.base), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: tot < 0 ? p.neg : p.fg))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: CountText(money(tot, s.base), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: tot < 0 ? p.neg : p.fg))),
             Divider(color: p.line, height: 28),
             for (final a in L)
               Padding(
@@ -220,13 +220,13 @@ void _showAllBalancesSheet(BuildContext context) {
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-                  Text(money(s.accBalBase(a), s.base), style: TextStyle(fontWeight: FontWeight.w700, color: s.accBalBase(a) < 0 ? p.neg : p.pos)),
+                  CountText(money(s.accBalBase(a), s.base), style: TextStyle(fontWeight: FontWeight.w700, color: s.accBalBase(a) < 0 ? p.neg : p.pos)),
                 ]),
               ),
             Divider(color: p.line, height: 28),
             Row(children: [
               const Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.w800))),
-              Text(money(tot, s.base), style: TextStyle(fontWeight: FontWeight.w800, color: tot < 0 ? p.neg : p.pos)),
+              CountText(money(tot, s.base), style: TextStyle(fontWeight: FontWeight.w800, color: tot < 0 ? p.neg : p.pos)),
             ]),
           ]),
         ),
@@ -268,7 +268,7 @@ class _AccountTiles extends StatelessWidget {
                   Expanded(child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 12.5))),
                 ]),
                 const SizedBox(height: 2),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(money(bal, '${a['currency']}'), style: TextStyle(fontWeight: FontWeight.w800, color: neg ? p.neg : null))),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: CountText(money(bal, '${a['currency']}'), style: TextStyle(fontWeight: FontWeight.w800, color: neg ? p.neg : null))),
               ]),
             ),
           );
@@ -315,7 +315,7 @@ class _Mini extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: p.glass
-          ? BoxDecoration(gradient: kLiquidFill, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(.85)), boxShadow: kLiquidShadow)
+          ? BoxDecoration(color: Colors.white.withOpacity(.88), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.08), blurRadius: 14, offset: const Offset(0, 6))])
           : BoxDecoration(color: p.card2, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(

@@ -283,7 +283,7 @@ class _LoanAnalyzerScreenState extends State<LoanAnalyzerScreen> {
         appBar: AppBar(title: const Text('Loan Analyzer'), actions: [
           IconButton(tooltip: 'Compare loans', icon: const Icon(Icons.compare_arrows_rounded), onPressed: () => Navigator.of(context).push(pageRoute(const CompareLoansScreen()))),
         ]),
-        bottomNavigationBar: SafeArea(
+        bottomNavigationBar: kbLift(SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
             child: Row(children: [
@@ -291,7 +291,7 @@ class _LoanAnalyzerScreenState extends State<LoanAnalyzerScreen> {
               Expanded(child: FilledButton.icon(onPressed: _next, icon: Icon(step < 2 ? Icons.arrow_forward_rounded : Icons.analytics_outlined), label: Text(step < 2 ? 'Next' : 'Analyze'))),
             ]),
           ),
-        ),
+        )),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
           Row(children: [
             for (var k = 0; k < 3; k++) ...[
@@ -595,7 +595,7 @@ class _CompareLoansScreenState extends State<CompareLoansScreen> {
     final x = f[tab];
     return Scaffold(
       appBar: AppBar(title: const Text('Compare Loans')),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _compare, child: const Text('Compare')))),
+      bottomNavigationBar: kbLift(SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _compare, child: const Text('Compare'))))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         SegmentedButton<int>(
           segments: const [ButtonSegment(value: 0, label: Text('Loan A')), ButtonSegment(value: 1, label: Text('Loan B'))],

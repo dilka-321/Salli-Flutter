@@ -8,7 +8,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'currency.dart';
 import 'default_data.dart';
-import 'region_currency.dart';
 import 'util.dart';
 
 enum Phase { loading, signedOut, pending, rejected, needsProfile, conflict, ready, error }
@@ -44,9 +43,6 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
   J data = {};
-
-  /// Main currency chosen on the first-time profile page (used when the new account's data is created).
-  String? startCurrency;
   J? conflictRemote;
 
   bool dirty = false;
@@ -290,7 +286,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return;
     } else {
-      data = newUserData(profile?['full_name'] ?? '', currency: startCurrency);
+      data = newUserData(profile?['full_name'] ?? '');
       dirty = true;
     }
     ensureShape();
@@ -354,7 +350,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (data['settings'] is! Map) data['settings'] = <String, dynamic>{};
     final s = settings;
-    s['base'] ??= deviceCurrency();
+    s['base'] ??= 'LKR';
     s['theme'] ??= 'system';
   }
 
@@ -449,8 +445,6 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       final r = await sb.auth.signInWithPassword(email: email.trim(), password: password);
       user = r.user;
       message = null;
-      unlocked = true; // just proved who you are (password / Face ID) — don't ask for the PIN again
-
       await _afterSignIn();
       return null;
     } on AuthException catch (e) {
@@ -520,7 +514,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
 
   // ================================================================= finance helpers
   J get settings => data['settings'] as J;
-  String get base => (settings['base'] ?? deviceCurrency()).toString();
+  String get base => (settings['base'] ?? 'LKR').toString();
   List<J> _list(String k) => ((data[k] as List?) ?? []).whereType<Map>().map((e) => e as J).toList();
   List<J> get accounts => _list('accounts');
   List<J> get txns => _list('txns');

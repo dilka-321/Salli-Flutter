@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +47,7 @@ class SalliApp extends StatelessWidget {
           title: AppConfig.appName,
           debugShowCheckedModeBanner: false,
           navigatorKey: rootNavKey,
+          navigatorObservers: [countRouteObserver],
           themeMode: glass ? ThemeMode.light : mode,
           theme: buildTheme(Brightness.light, accentId, glass: glass, apple: apple),
           darkTheme: buildTheme(Brightness.dark, accentId, glass: glass, apple: apple),
@@ -61,7 +61,7 @@ class SalliApp extends StatelessWidget {
               child: MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(MediaQuery.of(context).textScaler.scale(14) / 14 * _fontScale(set))),
                 // lock screen / privacy cover sit above every open page, so your place is kept underneath
-                child: _wrapGlass(glass, _NavBarSafe(child: KeyboardRefresher(child: LockGuard(child: child ?? const SizedBox.shrink())))),
+                child: _wrapGlass(glass, KeyboardDone(child: _NavBarSafe(child: KeyboardRefresher(child: LockGuard(child: child ?? const SizedBox.shrink()))))),
               ),
             );
           },
@@ -82,9 +82,6 @@ class _NavBarSafe extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    // Android only: on iPhone the bottom inset is the home-indicator strip (≈34pt), which pages and
-    // the tab bar draw under like every iOS app — padding it here left an empty band under the tab bar.
-    if (defaultTargetPlatform != TargetPlatform.android) return child;
     final buttons = MediaQuery.viewPaddingOf(context).bottom >= 32; // button bar ≈ 48dp, gesture handle ≈ 0–24dp
     if (!buttons) return child;
     return ColoredBox(

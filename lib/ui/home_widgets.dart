@@ -346,7 +346,7 @@ class _TrendCardState extends State<TrendCard> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                               for (var k = 0; k < 4; k++) ...[
                                 Text(names[k], style: TextStyle(color: colors[k], fontSize: 10.5)),
-                                Text(moneyB(s, ser[k][si]), style: TextStyle(color: colors[k], fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                CountText(moneyB(s, ser[k][si]), style: TextStyle(color: colors[k], fontSize: 11.5, fontWeight: FontWeight.w800)),
                               ],
                               const SizedBox(height: 2),
                               Text(fmtDate(days[si]), style: TextStyle(color: p.muted, fontSize: 10.5)),

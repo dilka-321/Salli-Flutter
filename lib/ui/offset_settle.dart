@@ -77,7 +77,7 @@ Future<void> showOffsetPicker(BuildContext context, {String? loanId, String? len
                         ),
                         const SizedBox(width: 8),
                         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text(money(fromLoan ? s.lendRemain(it) : s.loanRemain(it), s.lcur(it)), style: TextStyle(fontWeight: FontWeight.w800, color: fromLoan ? p.pos : p.neg)),
+                          CountText(money(fromLoan ? s.lendRemain(it) : s.loanRemain(it), s.lcur(it)), style: TextStyle(fontWeight: FontWeight.w800, color: fromLoan ? p.pos : p.neg)),
                           Text('remaining', style: TextStyle(color: p.muted, fontSize: 11)),
                         ]),
                         Icon(Icons.chevron_right_rounded, color: p.muted),
@@ -167,7 +167,7 @@ class _OffsetSettleScreenState extends State<OffsetSettleScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Loan ⇄ Lending settlement')),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton.icon(
@@ -193,7 +193,7 @@ class _OffsetSettleScreenState extends State<OffsetSettleScreen> {
             },
           ),
         ),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -260,7 +260,7 @@ class _PriorityEditScreenState extends State<PriorityEditScreen> {
     Widget area(String k, String hint) => Padding(padding: const EdgeInsets.only(bottom: 12), child: TextField(controller: c[k], maxLines: 3, minLines: 1, decoration: InputDecoration(hintText: hint)));
     return Scaffold(
       appBar: AppBar(title: Text('${widget.existing != null ? 'Edit' : 'Create'} Priority')),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton(
@@ -284,7 +284,7 @@ class _PriorityEditScreenState extends State<PriorityEditScreen> {
             child: Text(widget.existing != null ? 'Save' : 'Create'),
           ),
         ),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         Padding(padding: const EdgeInsets.only(bottom: 12), child: TextField(controller: c['title'], decoration: const InputDecoration(labelText: 'Title', prefixIcon: Icon(Icons.flag_outlined)))),
         area('desc', 'What is this?'),
@@ -517,7 +517,7 @@ class _DashboardSetupScreenState extends State<DashboardSetupScreen> {
     final o = order!;
     return Scaffold(
       appBar: AppBar(title: const Text('Customize Dashboard')),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton(
@@ -529,7 +529,7 @@ class _DashboardSetupScreenState extends State<DashboardSetupScreen> {
             child: const Text('Save Layout'),
           ),
         ),
-      ),
+      )),
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 8), child: Text("Drag and drop widgets to arrange them. Switch off any you don't need.", style: TextStyle(color: p.muted))),
         Expanded(

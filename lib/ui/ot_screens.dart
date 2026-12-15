@@ -45,7 +45,7 @@ class _OtScreenState extends State<OtScreen> {
     return Scaffold(
       appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('OT & Salary Tracker'), Text('Est. net: ${moneyB(s, m.net)}', style: TextStyle(color: p.muted, fontSize: 12.5))])),
       floatingActionButton: tab == 'setup' ? null : FloatingActionButton(onPressed: () => _entry(month == ym(today()) ? today() : '$month-01'), child: const Icon(Icons.add_rounded)),
-      bottomNavigationBar: tab != 'setup'
+      bottomNavigationBar: kbLift(tab != 'setup'
           ? null
           : SafeArea(
               child: Padding(
@@ -60,7 +60,7 @@ class _OtScreenState extends State<OtScreen> {
                   child: const Text('Save Settings'),
                 ),
               ),
-            ),
+            )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -231,7 +231,7 @@ class _OtScreenState extends State<OtScreen> {
         gradient: LinearGradient(colors: [Color.alphaBlend(p.pos.withOpacity(.2), p.card), p.card]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Estimated net pay · ${_fML(month)}', style: TextStyle(color: p.muted)),
-          Text(moneyB(s, m.net), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.pos)),
+          CountText(moneyB(s, m.net), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: p.pos)),
         ]),
       ),
       const SizedBox(height: 12),

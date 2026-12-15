@@ -6,6 +6,7 @@ import '../core/plans.dart';
 import '../core/round6.dart';
 import '../core/store.dart';
 import '../core/util.dart';
+import 'cashflow_screen.dart';
 import 'home_widgets.dart';
 import 'plans_common.dart';
 import 'theme.dart';
@@ -105,13 +106,14 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     final small = exp.where((x) => s.tBase(x) < 500).length;
     final big = (exp.toList()..sort((a, b) => s.tBase(b).compareTo(s.tBase(a)))).firstOrNull;
     final nd = diffDays(f, t.compareTo(today()) < 0 ? t : today()) + 1;
-    Widget tile(IconData i, Color c, String k, String v, Color? vc, String sub) => GlassCard(
+    Widget tile(IconData i, Color c, String k, String v, Color? vc, String sub, {String? open}) => GlassCard(
           padding: const EdgeInsets.all(14),
+          onTap: open == null ? null : () => Navigator.of(context).push(pageRoute(CashFlowTxnsScreen(mode: open, from: f, to: t))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(width: 36, height: 36, decoration: BoxDecoration(color: c.withOpacity(.14), shape: BoxShape.circle), child: Icon(i, color: c, size: 19)),
             const SizedBox(height: 10),
             Text(k, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v, style: TextStyle(fontWeight: FontWeight.w800, color: vc))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: CountText(v, style: TextStyle(fontWeight: FontWeight.w800, color: vc))),
             Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 11.5)),
           ]),
         );
@@ -128,10 +130,10 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
       const Row(children: [Icon(Icons.bar_chart_rounded, size: 20), SizedBox(width: 6), Text('Spending Highlights', style: TextStyle(fontWeight: FontWeight.w800))]),
       const SizedBox(height: 8),
       tileGrid([
-        tile(Icons.account_balance_wallet_outlined, p.pos, 'Total Income', moneyB(s, st.inc), p.pos, 'Total earned'),
-        tile(Icons.south_west_rounded, p.pos, 'Cash In', moneyB(s, st.cin), p.pos, 'Total earned'),
-        tile(Icons.receipt_outlined, p.neg, 'Total Spent', moneyB(s, st.exp), p.neg, 'Total expenses'),
-        tile(Icons.north_east_rounded, p.neg, 'Cash Out', moneyB(s, st.cout), p.neg, 'Total expenses'),
+        tile(Icons.account_balance_wallet_outlined, p.pos, 'Total Income', moneyB(s, st.inc), p.pos, 'Total earned', open: 'income'),
+        tile(Icons.south_west_rounded, p.pos, 'Cash In', moneyB(s, st.cin), p.pos, 'Total earned', open: 'cashin'),
+        tile(Icons.receipt_outlined, p.neg, 'Total Spent', moneyB(s, st.exp), p.neg, 'Total expenses', open: 'expense'),
+        tile(Icons.north_east_rounded, p.neg, 'Cash Out', moneyB(s, st.cout), p.neg, 'Total expenses', open: 'cashout'),
         tile(Icons.repeat_rounded, p.pos, 'Most Frequent', mf != null ? '${s.cat(mf.key)?['name'] ?? '—'}' : 'None', p.pos, '${mf?.value ?? 0} transactions'),
         tile(Icons.credit_card_rounded, const Color(0xFF9B7BF0), 'Most Used Account', mu != null ? s.accName(mu.key) : '—', null, 'Primary payment method'),
         tile(Icons.emoji_events_outlined, p.warn, 'Top Category', cats.isNotEmpty ? '${s.cat(cats.first.key)?['name'] ?? ''}' : '—', p.warn, '${cats.isNotEmpty && st.exp > 0 ? (cats.first.value / st.exp * 100).toStringAsFixed(1) : '0.0'}% of expenses'),
@@ -179,7 +181,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
               height: 210,
               child: Stack(alignment: Alignment.center, children: [
                 PieDonut(parts: [for (final it in items) (it.$2, it.$3)]),
-                Column(mainAxisSize: MainAxisSize.min, children: [Text('Total', style: TextStyle(color: p.muted, fontSize: 12)), Text(moneyB(s, st.exp), style: const TextStyle(fontWeight: FontWeight.w800))]),
+                Column(mainAxisSize: MainAxisSize.min, children: [Text('Total', style: TextStyle(color: p.muted, fontSize: 12)), CountText(moneyB(s, st.exp), style: const TextStyle(fontWeight: FontWeight.w800))]),
               ]),
             ),
             const SizedBox(height: 10),
@@ -193,7 +195,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                     const SizedBox(width: 8),
                     Expanded(child: Text(it.$1 != null ? '${s.cat(it.$1)?['name'] ?? 'Other'}' : 'Others')),
                     Text('${(it.$2 / st.exp * 100).toStringAsFixed(1)}%  ', style: TextStyle(color: p.muted, fontSize: 12.5)),
-                    Text(moneyB(s, it.$2), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    CountText(moneyB(s, it.$2), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ]),
                 ),
               ),
@@ -226,7 +228,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
               Row(children: [Text('${s.cat(e.key)?['icon'] ?? '📦'}', style: const TextStyle(fontSize: 22)), const Spacer(), Badge2('${(e.value.$1 / tot * 100).toStringAsFixed(1)}%', color: p.pos)]),
               const SizedBox(height: 6),
               Text('${s.cat(e.key)?['name'] ?? 'Uncategorised'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(moneyB(s, e.value.$1), style: TextStyle(fontWeight: FontWeight.w800, color: isE ? p.neg : p.pos))),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: CountText(moneyB(s, e.value.$1), style: TextStyle(fontWeight: FontWeight.w800, color: isE ? p.neg : p.pos))),
               Text('${e.value.$2} txn${e.value.$2 > 1 ? 's' : ''}', style: TextStyle(color: p.muted, fontSize: 11.5)),
               const SizedBox(height: 6),
               ProgressBar(tot > 0 ? e.value.$1 / tot : 0, color: p.pos, height: 5),
@@ -291,10 +293,10 @@ class CategoryTxScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = StoreScope.of(context);
     final p = Palette.of(context);
-    final L = s.statList(from, to).where((x) => (income ? s.isInc(x) : s.isExp(x)) && x['catId'] == catId).toList();
+    final L = s.statList(from, to).where((x) => (income ? s.isInc(x) : s.isExp(x)) && '${x['catId']}' == catId).toList(); // '${null}' == 'null' → the Uncategorised group too
     final tot = L.fold(0.0, (a, x) => a + s.tBase(x));
     return Scaffold(
-      appBar: AppBar(title: Text('${s.cat(catId)?['icon'] ?? ''} ${s.cat(catId)?['name'] ?? 'Category'}')),
+      appBar: AppBar(title: Text(s.cat(catId) != null ? '${s.cat(catId)!['icon'] ?? ''} ${s.cat(catId)!['name']}' : '📦 Uncategorised')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
         GlassCard(child: kvRow(p, '${fmtDate(from)} – ${fmtDate(to)}', moneyB(s, tot), color: income ? p.pos : p.neg, sub: '${L.length} transactions')),
         const SizedBox(height: 10),

@@ -10,25 +10,12 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.7.0 (this version)
-- **iPhone bottom gap fixed:** the tab bar now reaches the bottom of the screen (the empty strip under it is gone). Android is unchanged.
-- **Swipe back on iPhone:** in every style, slide from the left edge of the screen to go back to the previous page, like other iPhone apps.
-- **Any currency:** the currency list now has every world currency (155), with a **search box** (type a code like `ISK` or a name like `peso`); your own currencies are listed first. New users choose their **main currency** on the first-time profile page (it suggests the phone's region currency) instead of starting in LKR. The suggested "my currencies" for new users are now their own currency + USD + EUR. Nothing changes for existing data.
-- **Glass → Apple Liquid Glass:** clear glass cards with a bright specular rim and top highlight, a floating glass tab bar (content scrolls underneath), a coral-tinted glass + button, a brighter glass lens on the selected tab, rounder sheets and dialogs, and a soft colourful backdrop.
-- No features or functions were changed.
-
-## 2.6.0
-- **iPhone app (IPA):** the build file now has a third, separate job **"ios"** that builds the real iPhone app on a Mac at GitHub and saves it as **Salli-iPhone-ipa** (inside: `Salli.ipa`). The APK and web jobs are unchanged and can't be stopped by it.
-  - **Get it:** Actions → the latest run → when the **ios** job is green (about 10–20 min) → **Artifacts → Salli-iPhone-ipa** → unzip → `Salli.ipa`.
-  - **Install it (Sideloadly, free, needs a Windows PC or Mac once):** install Sideloadly → connect the iPhone by cable (trust the computer) → drag `Salli.ipa` into Sideloadly → type your own Apple ID → **Start**. Then on the iPhone: **Settings → General → VPN & Device Management → your Apple ID → Trust**, and **Settings → Privacy & Security → Developer Mode → On** (restarts the phone). AltStore works the same way.
-  - With a free Apple ID the app must be re-signed every **7 days** (Sideloadly can refresh it automatically over Wi-Fi; your data stays). A paid Apple Developer account ($99/year) makes it last a year.
-  - It installs as **"Salli"** with the Salli icon, the same sign-in and the same cloud data as the Android and web apps.
-- **Face ID unlock:** Settings → **App Lock** on → **Face ID Unlock** on. Salli then opens with Face ID (the PIN is still the backup; after a few failed tries iPhone offers your phone passcode). The lock screen shows the Face ID symbol and "Unlock with Face ID". On Android it says Fingerprint as before.
-- **Sign in with Face ID:** on the sign-in page, **"Use Face ID to sign in next time"** is on by default — after your password is accepted, Face ID confirms once and the email + password are kept in the iPhone **Keychain** (Android: encrypted storage), on this phone only. After a sign-out the page shows **Sign in with Face ID** and asks for Face ID straight away. Turn it on or off any time in **Settings → Sign in with Face ID**. If the password is changed elsewhere, Salli forgets the saved one and asks for the password once.
-- **No PIN right after signing in:** signing in with your password or Face ID now opens the app directly instead of asking for the PIN as well.
-- **iPhone notifications:** due reminders now also work in the iPhone app (it asks once for permission).
-- **Automatic backups in the Files app (iPhone):** Files → On My iPhone → Salli → Backups.
-- **Build file:** Android job now sets Android 7.0 as the minimum (needed by the secure storage used for Face ID / fingerprint sign-in).
+## 2.5.1 (this version)
+- **Keyboard:** a slim **Done** bar now sits on top of the keyboard on every page (the iPhone number pad has no Done key), and tapping anywhere outside a box hides the keyboard. Pages with a Save / action button at the bottom now lift it above the keyboard, the same as Add Expense, so it can always be reached.
+- **Analytics → Income / Expense Category → Uncategorised:** opening it now lists its transactions (it showed "No transactions" before).
+- **Analytics → General:** tapping **Total Income, Total Spent, Cash In or Cash Out** opens the matching transactions for the selected period (same page and filters as Home's Cash In / Cash Out), with the period total on top.
+- **Count-up numbers on every page:** money figures count up when a page opens and again when you come back to it (Financial Overview, accounts, loans, lendings, budgets, analytics, reports and the rest). Closing a menu, dialog or sheet doesn't replay it.
+- **Faster opening on iPhone:** the home-screen app now opens straight from the copy saved on the phone instead of waiting for the network first, and starts loading the app files at once. On the web the lock screen goes straight to the PIN pad (the browser has no fingerprint / Face ID API), instead of waiting on a fingerprint prompt that can't appear.
 
 ## 2.5.0
 - **Settle a loan against the same person's lendings (and a lending against their loans):** on a loan, **Pay now** now asks **Cash payment** or **Settle against <person>'s lendings**; on a lending, **Receive Payment** has a third choice **Settle against <person>'s loans**. The person is matched by name (the loan's lender — or the loan name — and the lending name, ignoring capitals and spaces).

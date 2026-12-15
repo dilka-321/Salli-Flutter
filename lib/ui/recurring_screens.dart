@@ -84,7 +84,7 @@ class RecurringScreen extends StatelessWidget {
                     ]),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(money(toD(r['amount']), c), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    CountText(money(toD(r['amount']), c), style: const TextStyle(fontWeight: FontWeight.w800)),
                     Text('/ ${_per[r['freq']] ?? 'mo'}', style: TextStyle(color: p.muted, fontSize: 12)),
                   ]),
                   moreMenu([
@@ -136,7 +136,7 @@ class RecDetailScreen extends StatelessWidget {
             ]),
             Divider(height: 26, color: p.line),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(money(toD(r['amount']), c), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.accent)),
+              CountText(money(toD(r['amount']), c), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.accent)),
               Text('  / ${_per[r['freq']] ?? 'mo'}', style: TextStyle(color: p.muted)),
               const Spacer(),
               Text('${s.cat(r['catId'])?['icon'] ?? ''} ${s.cat(r['catId'])?['name'] ?? ''}', style: TextStyle(color: p.muted)),

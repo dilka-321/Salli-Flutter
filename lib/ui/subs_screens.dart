@@ -50,7 +50,7 @@ class _SubsScreenState extends State<SubsScreen> {
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('This Month', style: TextStyle(color: p.muted)),
-            Text(moneyB(s, paid), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            CountText(moneyB(s, paid), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             ProgressBar(due > 0 ? paid / due : 0, color: p.accent),
             const SizedBox(height: 8),
@@ -114,7 +114,7 @@ class _SubsScreenState extends State<SubsScreen> {
                 leading: LetterTile('${r.$2['name']}', color: r.$1.compareTo(today()) < 0 ? p.neg : p.accent, size: 42),
                 title: Text('${r.$2['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(r.$1.compareTo(today()) < 0 ? '${fmtDate(r.$1)} · overdue' : fmtDate(r.$1), style: TextStyle(color: r.$1.compareTo(today()) < 0 ? p.neg : p.muted)),
-                trailing: Text(money(toD(r.$2['amount']), '${r.$2['currency'] ?? s.base}'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                trailing: CountText(money(toD(r.$2['amount']), '${r.$2['currency'] ?? s.base}'), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
           ]),
         );
@@ -151,7 +151,7 @@ class _SubCard extends StatelessWidget {
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(money(toD(x['amount']), '${x['currency'] ?? s.base}'), style: TextStyle(fontWeight: FontWeight.w800, color: p.neg)),
+          CountText(money(toD(x['amount']), '${x['currency'] ?? s.base}'), style: TextStyle(fontWeight: FontWeight.w800, color: p.neg)),
           Text('/ ${_per[x['freq']] ?? 'mo'}', style: TextStyle(color: p.muted, fontSize: 12)),
         ]),
       ]),
@@ -248,7 +248,7 @@ class SubDetailScreen extends StatelessWidget {
             ]),
             Divider(height: 26, color: p.line),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(money(toD(x['amount']), cur), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.neg)),
+              CountText(money(toD(x['amount']), cur), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.neg)),
               Text('  / ${_per[x['freq']] ?? 'mo'}', style: TextStyle(color: p.muted)),
               const Spacer(),
               if (x['catId'] != null) Text('${s.cat(x['catId'])?['icon'] ?? ''} ${s.cat(x['catId'])?['name'] ?? ''}', style: TextStyle(color: p.muted)),

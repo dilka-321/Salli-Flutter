@@ -62,12 +62,12 @@ class _CardScreenState extends State<CardScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton.icon(icon: const Icon(Icons.credit_score_rounded), label: const Text('Pay Now'), onPressed: () => showCardPay(context, c)),
         ),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         Container(
           padding: const EdgeInsets.all(22),
@@ -84,7 +84,7 @@ class _CardScreenState extends State<CardScreen> {
             ]),
             const SizedBox(height: 18),
             Text('Available', style: TextStyle(color: Colors.white.withOpacity(.8))),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(money(avail, cur), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800))),
+            FittedBox(fit: BoxFit.scaleDown, child: CountText(money(avail, cur), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800))),
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),

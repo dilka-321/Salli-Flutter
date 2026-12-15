@@ -110,7 +110,7 @@ class SpendingPlansScreen extends StatelessWidget {
                     Container(width: 42, height: 42, decoration: BoxDecoration(color: p.pos.withOpacity(.14), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.calendar_month_rounded, color: p.pos)),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${pl['name']}', style: const TextStyle(fontWeight: FontWeight.w800)), Text(_range(pl), style: TextStyle(color: p.muted, fontSize: 12.5))])),
-                    Text(moneyB(s, st.cap), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
+                    CountText(moneyB(s, st.cap), style: TextStyle(color: p.pos, fontWeight: FontWeight.w800)),
                     moreMenu([
                       ('Edit', Icons.edit_outlined, () => Navigator.of(context).push(pageRoute(SplanEditScreen(existing: pl))), false),
                       ('Delete', Icons.delete_outline, () => _delete(context, '${pl['id']}'), true),
@@ -209,9 +209,9 @@ class _SplanEditScreenState extends State<SplanEditScreen> {
     final p = Palette.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(widget.existing != null ? 'Edit Spending Plan' : 'Create Spending Plan')),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: kbLift(SafeArea(
         child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: FilledButton(onPressed: _save, child: Text(widget.existing != null ? 'Save Spending Plan' : 'Create Spending Plan'))),
-      ),
+      )),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
         TextField(controller: name, decoration: InputDecoration(labelText: 'Spending Plan Name *', hintText: 'Enter spending plan name', errorText: errName)),
         const SizedBox(height: 12),
@@ -368,12 +368,12 @@ class _SplanDetailScreenState extends State<SplanDetailScreen> {
             Container(width: 32, height: 32, decoration: BoxDecoration(color: c.withOpacity(.14), borderRadius: BorderRadius.circular(10)), child: Icon(i, color: c, size: 18)),
             const SizedBox(height: 8),
             Text(k, style: TextStyle(color: p.muted, fontSize: 12.5)),
-            Text(moneyB(s, v), style: TextStyle(fontWeight: FontWeight.w800, color: c)),
+            CountText(moneyB(s, v), style: TextStyle(fontWeight: FontWeight.w800, color: c)),
           ]),
         );
     return Scaffold(
       appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${pl['name']}'), Text(moneyB(s, st.cap), style: TextStyle(color: p.muted, fontSize: 12.5))]),
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${pl['name']}'), CountText(moneyB(s, st.cap), style: TextStyle(color: p.muted, fontSize: 12.5))]),
         actions: [
           IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => Navigator.of(context).push(pageRoute(SplanEditScreen(existing: pl)))),
           IconButton(icon: Icon(Icons.delete_outline, color: p.neg), onPressed: () => _delete(context, widget.id, pop: true)),
@@ -382,7 +382,7 @@ class _SplanDetailScreenState extends State<SplanDetailScreen> {
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _addMenu(pl), icon: const Icon(Icons.add_rounded), label: const Text('Add Transaction')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
         Center(child: Text('Remaining Balance', style: TextStyle(color: p.muted))),
-        Center(child: Text(moneyB(s, st.rem), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: st.rem < 0 ? p.neg : p.pos))),
+        Center(child: CountText(moneyB(s, st.rem), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: st.rem < 0 ? p.neg : p.pos))),
         const SizedBox(height: 12),
         tileGrid([
           tile(Icons.account_balance_rounded, p.pos, 'Budget Limit', st.limit),
@@ -398,7 +398,7 @@ class _SplanDetailScreenState extends State<SplanDetailScreen> {
                 Badge2(st.mood.$1, color: mc),
                 const SizedBox(height: 8),
                 Text(st.mood.$3),
-                Text(moneyB(s, st.rem), style: TextStyle(fontWeight: FontWeight.w800, color: st.rem < 0 ? p.neg : p.pos)),
+                CountText(moneyB(s, st.rem), style: TextStyle(fontWeight: FontWeight.w800, color: st.rem < 0 ? p.neg : p.pos)),
                 const SizedBox(height: 6),
                 ProgressBar(st.cap != 0 ? (st.rem < 0 ? 0 : st.rem) / st.cap : 0, color: p.accent),
               ]),
@@ -421,7 +421,7 @@ class _SplanDetailScreenState extends State<SplanDetailScreen> {
                       Row(children: [
                         Text('${s.cat(e.key)?['icon'] ?? ''}', style: const TextStyle(fontSize: 20)),
                         const SizedBox(width: 8),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${s.cat(e.key)?['name'] ?? 'Category'}', style: const TextStyle(fontWeight: FontWeight.w700)), Text(moneyB(s, e.value.$1), style: TextStyle(color: p.muted, fontSize: 12))])),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${s.cat(e.key)?['name'] ?? 'Category'}', style: const TextStyle(fontWeight: FontWeight.w700)), CountText(moneyB(s, e.value.$1), style: TextStyle(color: p.muted, fontSize: 12))])),
                         Text('${moneyB(s, e.value.$2)} / ${moneyB(s, e.value.$1)}', style: TextStyle(color: p.muted, fontSize: 12)),
                         Icon(Icons.chevron_right_rounded, size: 16, color: p.muted),
                       ]),
@@ -475,8 +475,8 @@ class _SplanDetailScreenState extends State<SplanDetailScreen> {
                         ]),
                       ),
                       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text(moneyB(s, r.$5), style: TextStyle(color: p.neg, fontWeight: FontWeight.w800)),
-                        if (s.accCur(r.$2['accId']?.toString()) != s.base) Text(money(toD(r.$2['amount']), s.accCur(r.$2['accId']?.toString())), style: TextStyle(color: p.muted, fontSize: 11.5)),
+                        CountText(moneyB(s, r.$5), style: TextStyle(color: p.neg, fontWeight: FontWeight.w800)),
+                        if (s.accCur(r.$2['accId']?.toString()) != s.base) CountText(money(toD(r.$2['amount']), s.accCur(r.$2['accId']?.toString())), style: TextStyle(color: p.muted, fontSize: 11.5)),
                       ]),
                     ]),
                   )
@@ -491,7 +491,7 @@ class _SplanDetailScreenState extends State<SplanDetailScreen> {
                           Text('Planned · ${'${r.$2['note'] ?? ''}'.isEmpty ? '—' : r.$2['note']}', style: TextStyle(color: p.muted, fontSize: 12.5)),
                         ]),
                       ),
-                      Text(moneyB(s, r.$5), style: const TextStyle(color: Color(0xFF5B8DEF), fontWeight: FontWeight.w800)),
+                      CountText(moneyB(s, r.$5), style: const TextStyle(color: Color(0xFF5B8DEF), fontWeight: FontWeight.w800)),
                       IconButton(
                         icon: Icon(Icons.delete_outline, color: p.neg),
                         onPressed: () {

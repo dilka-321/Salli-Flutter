@@ -30,7 +30,7 @@ class PhoneNotify with WidgetsBindingObserver {
     importance: Importance.high,
     priority: Priority.high,
   );
-  static const _details = NotificationDetails(android: _channel, iOS: DarwinNotificationDetails(presentAlert: true, presentBanner: true, presentList: true, presentSound: true));
+  static const _details = NotificationDetails(android: _channel);
 
   /// Call once after the store is loaded.
   Future<void> start(AppStore s) async {
@@ -38,12 +38,7 @@ class PhoneNotify with WidgetsBindingObserver {
     _s = s;
     try {
       tzdata.initializeTimeZones();
-      await _plugin.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          iOS: DarwinInitializationSettings(), // iPhone: asks once for permission to show notifications
-        ),
-      );
+      await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.requestNotificationsPermission();
       _ready = true;
