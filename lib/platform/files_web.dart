@@ -1,6 +1,7 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart' show Rect;
 import 'package:share_plus/share_plus.dart';
 import 'package:web/web.dart' as web;
 
@@ -12,6 +13,9 @@ Future<void> shareBytes(Uint8List bytes, String name, String mime, {String? subj
     await saveBytes(bytes, name);
   }
 }
+
+/// Web has no share-sheet anchor.
+Rect? shareOrigin() => null;
 
 /// Web: download the file (on iPhone it opens / saves to Files).
 Future<bool> saveBytes(Uint8List bytes, String name) async {

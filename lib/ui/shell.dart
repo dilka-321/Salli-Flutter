@@ -144,8 +144,8 @@ class _ShellState extends State<Shell> {
         ),
         child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
       ),
-      // The blur is clipped to the bar, but the + button may rise above it without being cut off.
-      bottomNavigationBar: Stack(clipBehavior: Clip.none, children: [
+      // Apple style: floating Liquid-Glass tab capsule + round add button (same tabs and actions).
+      bottomNavigationBar: p.apple ? _floatingBar(p) : Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: ClipRect(
             child: BackdropFilter(
@@ -193,11 +193,120 @@ class _ShellState extends State<Shell> {
     );
   }
 
+  Widget _floatingBar(Palette p) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final glassFill = (dark ? Color.lerp(p.card, Colors.white, .04)! : Colors.white).withOpacity(dark ? .78 : .82);
+    final rim = Border.all(color: dark ? Colors.white.withOpacity(.10) : Colors.white.withOpacity(.9), width: 1);
+    final shadow = [BoxShadow(color: Colors.black.withOpacity(dark ? .55 : .12), blurRadius: 30, offset: const Offset(0, 12), spreadRadius: -6)];
+    Widget glass({required Widget child, required BorderRadius r}) => DecoratedBox(
+          decoration: BoxDecoration(borderRadius: r, boxShadow: shadow),
+          child: ClipRRect(
+            borderRadius: r,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: DecoratedBox(decoration: BoxDecoration(color: glassFill, borderRadius: r, border: rim), child: child),
+            ),
+          ),
+        );
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+        child: SizedBox(
+          height: 66,
+          child: Row(children: [
+            Expanded(
+              child: glass(
+                r: BorderRadius.circular(33),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Row(children: [
+                    _PillTab(icon: Icons.home_rounded, label: 'Home', on: tab == 0, onTap: () => _go(0)),
+                    _PillTab(icon: Icons.receipt_long_rounded, label: 'Budget', on: tab == 1, onTap: () => _go(1)),
+                    _PillTab(icon: Icons.bar_chart_rounded, label: 'Analytics', on: tab == 2, onTap: () => _go(2)),
+                    _PillTab(icon: Icons.description_rounded, label: 'Reports', on: tab == 3, onTap: () => _go(3)),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            _PressScale(
+              onTap: _quickAdd,
+              child: Container(
+                width: 66,
+                height: 66,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(p.accent, Colors.white, .18)!, p.accent]),
+                  border: Border.all(color: Colors.white.withOpacity(dark ? .14 : .6), width: 1),
+                  boxShadow: [BoxShadow(color: p.accent.withOpacity(.45), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -6)],
+                ),
+                child: Icon(Icons.add_rounded, size: 32, color: p.accentInk),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _go(int i) {
     if (i == tab) return;
     HapticFeedback.selectionClick();
     setState(() => tab = i);
   }
+}
+
+/// A tab inside the floating capsule: the selected one sits in a soft pill.
+class _PillTab extends StatelessWidget {
+  const _PillTab({required this.icon, required this.label, required this.on, required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final c = on ? p.accent : p.muted;
+    return Expanded(
+      child: _PressScale(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(color: on ? p.accent.withOpacity(.15) : Colors.transparent, borderRadius: BorderRadius.circular(28)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: c, size: 23),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(color: c, fontSize: 10.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, letterSpacing: -.1)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shrinks the instant it's pressed (feedback on touch-down) and springs back.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.child, required this.onTap});
+  final Widget child;
+  final VoidCallback onTap;
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _d = false;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _d = true),
+        onTapCancel: () => setState(() => _d = false),
+        onTapUp: (_) => setState(() => _d = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(scale: _d ? .92 : 1, duration: Duration(milliseconds: _d ? 90 : 260), curve: _d ? Curves.easeOut : Curves.easeOutBack, child: widget.child),
+      );
 }
 
 class _NavBtn extends StatelessWidget {

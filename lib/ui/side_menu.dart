@@ -84,7 +84,7 @@ class SideMenu extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.fromLTRB(22, MediaQuery.of(context).padding.top + 18, 22, 22),
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(p.accent, Colors.black, .35)!, Color.lerp(p.accent, Colors.black, .6)!]),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [deepen(p.accent, .35), deepen(p.accent, .6)]),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

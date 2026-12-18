@@ -350,7 +350,7 @@ class _AccountTxnsState extends State<_AccountTxns> {
     final header = Container(
       padding: EdgeInsets.fromLTRB(6, top + 4, 6, 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(p.accent, white, .08)!, Color.lerp(p.accent, Colors.black, .45)!]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [deepen(Color.lerp(p.accent, white, .08)!, 0), deepen(p.accent, .45)]),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

@@ -198,10 +198,9 @@ class SettingsScreen extends StatelessWidget {
         SegmentedButton<String>(
           segments: const [
             ButtonSegment(value: 'apple', label: Text('Apple'), icon: Icon(Icons.phone_iphone_rounded)),
-            ButtonSegment(value: 'glass', label: Text('Glass'), icon: Icon(Icons.blur_on_rounded)),
             ButtonSegment(value: 'classic', label: Text('Classic'), icon: Icon(Icons.palette_outlined)),
           ],
-          selected: {s.settings['uiStyle'] is String ? '${s.settings['uiStyle']}' : 'apple'},
+          selected: {s.settings['uiStyle'] == 'classic' ? 'classic' : 'apple'},
           onSelectionChanged: (v) {
             HapticFeedback.selectionClick();
             s.settings['uiStyle'] = v.first;
@@ -210,8 +209,23 @@ class SettingsScreen extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-          child: Text('Apple: iOS look with swipe-back pages (follows Light / Dark / System, blue tint). Glass: warm frosted look. Classic: your accent colour below.', style: TextStyle(color: p.muted, fontSize: 12)),
+          child: Text('Apple: premium iOS look with swipe-back pages and the colour theme below. Classic: your accent colour below.', style: TextStyle(color: p.muted, fontSize: 12)),
         ),
+        if (s.settings['uiStyle'] != 'classic') ...[
+          _sec(p, 'Color Theme'),
+          _ThemePicker(
+            value: s.settings['colorTheme'] is String ? '${s.settings['colorTheme']}' : 'ios',
+            onPick: (id) {
+              HapticFeedback.selectionClick();
+              s.settings['colorTheme'] = id;
+              s.commit();
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: Text('iOS Default follows Light / Dark / System above. Each colour theme has its own light or dark look.', style: TextStyle(color: p.muted, fontSize: 12)),
+          ),
+        ],
         _sec(p, 'Accent Color'),
         GlassCard(
           child: Wrap(spacing: 12, runSpacing: 12, children: [
@@ -793,6 +807,67 @@ class NotificationsScreen extends StatelessWidget {
             ),
           ),
       ]),
+    );
+  }
+}
+
+/// Colour-theme cards: a mini preview of each palette (background, card, accent, second accent).
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker({required this.value, required this.onPick});
+  final String value;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final items = <(String, String, Color, Color, Color, Color, Color)>[
+      ('ios', 'iOS Default', const Color(0xFFF2F2F7), Colors.white, const Color(0xFF007AFF), const Color(0xFF34C759), Colors.black),
+      for (final e in kThemes.entries) (e.key, e.value.name, e.value.bg, e.value.card2, e.value.accent, e.value.accent2, e.value.fg),
+    ];
+    return SizedBox(
+      height: 132,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (c, i) {
+          final (id, name, bg, card, a1, a2, fg) = items[i];
+          final on = value == id;
+          return GestureDetector(
+            onTap: () => onPick(id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              width: 104,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: on ? p.accent : p.line, width: on ? 2.4 : 1),
+                boxShadow: on ? [BoxShadow(color: p.accent.withOpacity(.3), blurRadius: 16, offset: const Offset(0, 6), spreadRadius: -6)] : null,
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  height: 44,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Container(width: 18, height: 18, decoration: BoxDecoration(color: a1, shape: BoxShape.circle)),
+                    const SizedBox(width: 4),
+                    Container(width: 12, height: 12, decoration: BoxDecoration(color: a2, shape: BoxShape.circle)),
+                    const Spacer(),
+                    if (on) Icon(Icons.check_circle_rounded, size: 18, color: a1),
+                  ]),
+                ),
+                const SizedBox(height: 6),
+                Container(height: 14, decoration: BoxDecoration(color: a1, borderRadius: BorderRadius.circular(99))),
+                const Spacer(),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          );
+        },
+      ),
     );
   }
 }

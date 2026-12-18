@@ -36,7 +36,19 @@ class Palette extends ThemeExtension<Palette> {
     required this.pos,
     required this.neg,
     required this.warn,
+    this.sheetC,
+    this.fieldC,
+    this.switchC,
+    this.accent2C,
+    this.themed = false,
   });
+
+  /// Apple-style surfaces (popups, text boxes, switches). Null = the iOS system defaults.
+  final Color? sheetC, fieldC, switchC, accent2C;
+
+  /// true when one of the colour themes (Carbon Lime, Lavender…) is on
+  final bool themed;
+  Color get accent2 => accent2C ?? accent;
 
   static Palette of(BuildContext c) => Theme.of(c).extension<Palette>()!;
 
@@ -47,17 +59,65 @@ class Palette extends ThemeExtension<Palette> {
   Palette lerp(ThemeExtension<Palette>? other, double t) => other is Palette && t > .5 ? other : this;
 }
 
+/// Colour themes for the Apple style (from the palettes in the reference videos).
+/// id → (name, dark?, bg, card, card2, fg, muted, accent, accentInk, accent2, pos, neg, warn)
+typedef AppTheme = ({String name, bool dark, Color bg, Color card, Color card2, Color fg, Color muted, Color accent, Color ink, Color accent2, Color pos, Color neg, Color warn});
+const kThemes = <String, AppTheme>{
+  'carbon': (
+    name: 'Carbon Lime', dark: true, bg: Color(0xFF0A0C0A), card: Color(0xFF151B17), card2: Color(0xFF1C2420), fg: Color(0xFFF1F5EE), muted: Color(0xFF8C988F),
+    accent: Color(0xFFC8FF4D), ink: Color(0xFF0A0C0A), accent2: Color(0xFF2DE2C4), pos: Color(0xFF2DE2C4), neg: Color(0xFFFF6B5E), warn: Color(0xFFFFB23F),
+  ),
+  'lavender': (
+    name: 'Lavender', dark: false, bg: Color(0xFFF2F0FA), card: Color(0xFFFFFFFF), card2: Color(0xFFE8E5F6), fg: Color(0xFF181830), muted: Color(0xFF6D6A88),
+    accent: Color(0xFF7B5CFF), ink: Color(0xFFFFFFFF), accent2: Color(0xFFFF7EB3), pos: Color(0xFF1E9A63), neg: Color(0xFFE5484D), warn: Color(0xFFC27400),
+  ),
+  'violet': (
+    name: 'Night Violet', dark: true, bg: Color(0xFF0B0614), card: Color(0xFF170F26), card2: Color(0xFF1E1430), fg: Color(0xFFF4EEFF), muted: Color(0xFF9A8FB5),
+    accent: Color(0xFF9D4EFF), ink: Color(0xFFFFFFFF), accent2: Color(0xFFE07FCC), pos: Color(0xFF4CD69B), neg: Color(0xFFFF6B8A), warn: Color(0xFFFFB23F),
+  ),
+  'oat': (
+    name: 'Oat Cream', dark: false, bg: Color(0xFFF3ECE4), card: Color(0xFFFFFBF6), card2: Color(0xFFEADFD2), fg: Color(0xFF2B211C), muted: Color(0xFF8A766A),
+    accent: Color(0xFFC0502A), ink: Color(0xFFFFFFFF), accent2: Color(0xFFA47864), pos: Color(0xFF2E8B57), neg: Color(0xFFD03A2C), warn: Color(0xFFB5731B),
+  ),
+  'amber': (
+    name: 'Molten Amber', dark: true, bg: Color(0xFF0C0906), card: Color(0xFF1A140E), card2: Color(0xFF231A12), fg: Color(0xFFFFF4E6), muted: Color(0xFFA8957F),
+    accent: Color(0xFFFFB23F), ink: Color(0xFF1A1208), accent2: Color(0xFFFF5A3C), pos: Color(0xFF5BD08F), neg: Color(0xFFFF5A3C), warn: Color(0xFFFFB23F),
+  ),
+};
+
 /// Coral accent of the glass look.
 const kGlassAccent = Color(0xFFE2553A);
 
-ThemeData buildTheme(Brightness b, String accentId, {bool glass = false, bool apple = false}) {
+ThemeData buildTheme(Brightness b, String accentId, {bool glass = false, bool apple = false, String themeId = 'ios'}) {
   if (glass) b = Brightness.light;
   if (glass) apple = false;
+  final th = apple ? kThemes[themeId] : null;
+  if (th != null) b = th.dark ? Brightness.dark : Brightness.light; // each colour theme has its own light / dark
   final dark = b == Brightness.dark;
   final tones = kAccents[accentId] ?? kAccents['emerald']!;
   // Apple: iOS system blue tint (systemBlue), like built-in iPhone apps
   final accent = glass ? kGlassAccent : apple ? (dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF)) : (dark ? tones.$2 : tones.$1);
-  final p = apple
+  final p = th != null
+      ? Palette(
+          apple: true,
+          themed: true,
+          bg: th.bg,
+          card: th.card,
+          card2: th.card2,
+          line: th.fg.withOpacity(dark ? .09 : .08),
+          fg: th.fg,
+          muted: th.muted,
+          accent: th.accent,
+          accentInk: th.ink,
+          pos: th.pos,
+          neg: th.neg,
+          warn: th.warn,
+          accent2C: th.accent2,
+          sheetC: dark ? Color.lerp(th.bg, th.card2, .75) : Color.lerp(th.bg, Colors.white, .6),
+          fieldC: dark ? th.card2 : Color.lerp(th.card2, th.bg, .3),
+          switchC: dark ? th.accent : th.accent,
+        )
+      : apple
       ? (dark
           // iOS dark: systemBackground black, secondarySystemGrouped #1C1C1E, separator, label colours
           ? Palette(
@@ -131,8 +191,8 @@ ThemeData buildTheme(Brightness b, String accentId, {bool glass = false, bool ap
           neg: const Color(0xFFD9443A),
           warn: const Color(0xFFC77700),
         );
-  final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b).copyWith(
-    primary: accent,
+  final scheme = ColorScheme.fromSeed(seedColor: p.accent, brightness: b).copyWith(
+    primary: p.accent,
     onPrimary: p.accentInk,
     surface: p.card,
     onSurface: p.fg,
@@ -263,7 +323,13 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
     bodyLarge: tight(t.bodyLarge, -.2),
     bodyMedium: tight(t.bodyMedium, -.1),
   );
-  final r12 = BorderRadius.circular(12);
+  final r12 = BorderRadius.circular(14);
+  // Surfaces: the colour theme's own, else the iOS system colours
+  final sheetBg = p.sheetC ?? (dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7));
+  final fieldBg = p.fieldC ?? (dark ? const Color(0xFF1C1C1E) : const Color(0xFFE9E9EE));
+  final dialogBg = p.sheetC ?? (dark ? const Color(0xFF2C2C2E) : const Color(0xFFF7F7F9));
+  final menuBg = p.sheetC ?? (dark ? const Color(0xFF2C2C2E) : Colors.white);
+  final switchOn = p.switchC ?? (dark ? const Color(0xFF30D158) : const Color(0xFF34C759));
   return base.copyWith(
     scaffoldBackgroundColor: p.bg,
     canvasColor: p.bg,
@@ -280,7 +346,7 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(color: p.fg, fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.4),
+      titleTextStyle: TextStyle(color: p.fg, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -.4),
     ),
     dividerColor: p.line,
     dividerTheme: DividerThemeData(color: p.line, thickness: .5, space: 1),
@@ -288,7 +354,7 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
     listTileTheme: ListTileThemeData(iconColor: p.accent, textColor: p.fg),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF1C1C1E) : const Color(0xFFE9E9EE),
+      fillColor: fieldBg,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       border: OutlineInputBorder(borderRadius: r12, borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: r12, borderSide: BorderSide.none),
@@ -299,9 +365,10 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: p.accent,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        foregroundColor: p.accentInk,
+        minimumSize: const Size.fromHeight(52),
+        shape: const StadiumBorder(), // pill buttons, like iOS 26
+        elevation: 0,
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.4),
         splashFactory: NoSplash.splashFactory,
       ),
@@ -310,9 +377,9 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
       style: OutlinedButton.styleFrom(
         foregroundColor: p.accent,
         backgroundColor: p.card,
-        minimumSize: const Size.fromHeight(50),
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        minimumSize: const Size.fromHeight(52),
+        side: BorderSide(color: p.line),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.4),
         splashFactory: NoSplash.splashFactory,
       ),
@@ -323,41 +390,67 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
     switchTheme: SwitchThemeData(
       // iOS switch colours: green track when on, white thumb
       thumbColor: const WidgetStatePropertyAll(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? (dark ? const Color(0xFF30D158) : const Color(0xFF34C759)) : (dark ? const Color(0xFF39393D) : const Color(0xFFE9E9EA))),
+      trackColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? switchOn : (p.themed ? p.card2 : (dark ? const Color(0xFF39393D) : const Color(0xFFE9E9EA)))),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    chipTheme: ChipThemeData(backgroundColor: p.card, side: BorderSide.none, shape: const StadiumBorder(), labelStyle: TextStyle(color: p.fg, fontWeight: FontWeight.w500)),
+    chipTheme: ChipThemeData(backgroundColor: p.card, selectedColor: p.accent.withOpacity(.18), side: BorderSide(color: p.line), shape: const StadiumBorder(), labelStyle: TextStyle(color: p.fg, fontWeight: FontWeight.w600)),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        backgroundColor: dark ? const Color(0xFF1C1C1E) : const Color(0xFFE9E9EE),
-        selectedBackgroundColor: p.card,
-        selectedForegroundColor: p.fg,
+        backgroundColor: fieldBg,
+        selectedBackgroundColor: p.themed ? p.accent : p.card,
+        selectedForegroundColor: p.themed ? p.accentInk : p.fg,
         side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        shape: const StadiumBorder(),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
+      backgroundColor: sheetBg,
+      modalBackgroundColor: sheetBg,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      dragHandleColor: p.muted.withOpacity(.5),
-      dragHandleSize: const Size(36, 5),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(14))),
+      dragHandleColor: p.muted.withOpacity(.45),
+      dragHandleSize: const Size(38, 5),
+      modalBarrierColor: Colors.black.withOpacity(dark ? .55 : .28), // dim to focus
+      clipBehavior: Clip.antiAlias,
+      // big, soft corners like iOS 26 sheets
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: dark ? const Color(0xFF2C2C2E) : const Color(0xFFF7F7F9),
+      backgroundColor: dialogBg,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      titleTextStyle: TextStyle(color: p.fg, fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.4),
+      elevation: 0,
+      barrierColor: Colors.black.withOpacity(dark ? .55 : .28),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30), side: BorderSide(color: p.fg.withOpacity(dark ? .08 : .04))),
+      titleTextStyle: TextStyle(color: p.fg, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -.5),
+      contentTextStyle: TextStyle(color: p.fg.withOpacity(.8), fontSize: 15, height: 1.35, letterSpacing: -.2),
     ),
-    popupMenuTheme: PopupMenuThemeData(color: dark ? const Color(0xFF2C2C2E) : Colors.white, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-    drawerTheme: DrawerThemeData(backgroundColor: p.bg, surfaceTintColor: Colors.transparent),
+    popupMenuTheme: PopupMenuThemeData(
+      color: menuBg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 14,
+      shadowColor: Colors.black.withOpacity(dark ? .6 : .18),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.fg.withOpacity(dark ? .08 : .05))),
+      textStyle: TextStyle(color: p.fg, fontSize: 16, letterSpacing: -.3),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: p.accent, foregroundColor: p.accentInk, elevation: 4, highlightElevation: 2, shape: const CircleBorder()),
+    checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
+    datePickerTheme: DatePickerThemeData(backgroundColor: dialogBg, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
+    timePickerTheme: TimePickerThemeData(backgroundColor: dialogBg, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
+    drawerTheme: DrawerThemeData(backgroundColor: p.bg, surfaceTintColor: Colors.transparent, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(28)))),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: p.accent),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xF22C2C2E) : const Color(0xF21C1C1E),
+      backgroundColor: dark ? Color.lerp(sheetBg, Colors.white, .1)!.withOpacity(.96) : const Color(0xF21C1C1E),
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 15, letterSpacing: -.2),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
   );
+}
+
+/// Darker shade of a colour for gradients under white text; bright accents (lime, amber) are taken deeper so white stays readable.
+Color deepen(Color c, double t) {
+  final l = c.computeLuminance();
+  final extra = l > .55 ? .45 : l > .35 ? .25 : 0.0;
+  return Color.lerp(c, Colors.black, (t + extra).clamp(0, .85).toDouble())!;
 }

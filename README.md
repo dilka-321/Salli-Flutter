@@ -10,7 +10,22 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.5.1 (this version)
+## 2.6.0 (this version)
+- **Design only — no features or data changed.**
+- **Glass style removed.** Settings → App Style is now **Apple** or **Classic** (a saved Glass choice opens in Apple).
+- **Color Theme** (Settings → Appearance, Apple style): iOS Default (follows Light / Dark / System) plus five themes from the reference palettes:
+  - **Carbon Lime** (dark) — Carbon #0A0C0A, Moss Shade #1C2420, Acid Lime #C8FF4D, Aqua Glow #2DE2C4
+  - **Lavender** (light) — Lavender Mist #F2F0FA, Midnight Ink #181830, Electric Violet #7B5CFF, Bubblegum #FF7EB3
+  - **Night Violet** (dark) — Night Violet #0B0614, Amethyst Shade #1E1430, Ultra Violet #9D4EFF, Orchid Pink #E07FCC
+  - **Oat Cream** (light) — Oat Cream #F3ECE4, Espresso #2B211C, Terracotta #C0502A, Mocha Mousse #A47864
+  - **Molten Amber** (dark) — Charcoal #0C0906, Smoke Shade #231A12, Molten Amber #FFB23F, Ember Red #FF5A3C
+- **Premium Apple look:** floating Liquid-Glass tab bar (blurred capsule with a pill on the selected tab and a round + button beside it), press-to-shrink feedback, pill buttons, 22pt cards with a hairline rim and soft shadow, 30pt bottom sheets and dialogs with a dimmed background, rounded menus, date pickers, snackbars and side menu. Gradients under white text go deeper on bright accents so text stays readable.
+
+## 2.5.2
+- **iPhone:** the plain strip at the bottom of the lock / sign-in screen (and other pages) is gone — the iPhone home-indicator area was being treated like Android's 3-button bar. Android is unchanged.
+- **iPhone sharing:** sharing reports, exports, backups and the Financial Overview summary works again (it failed with "sharePositionOrigin: argument must be set").
+
+## 2.5.1
 - **Keyboard:** a slim **Done** bar now sits on top of the keyboard on every page (the iPhone number pad has no Done key), and tapping anywhere outside a box hides the keyboard. Pages with a Save / action button at the bottom now lift it above the keyboard, the same as Add Expense, so it can always be reached.
 - **Analytics → Income / Expense Category → Uncategorised:** opening it now lists its transactions (it showed "No transactions" before).
 - **Analytics → General:** tapping **Total Income, Total Spent, Cash In or Cash Out** opens the matching transactions for the selected period (same page and filters as Home's Cash In / Cash Out), with the period total on top.

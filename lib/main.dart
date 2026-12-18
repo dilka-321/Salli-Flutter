@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,17 +41,21 @@ class SalliApp extends StatelessWidget {
         final accentId = acc is Map ? '${acc['id'] ?? 'emerald'}' : (acc is String ? acc : 'emerald');
         final mode = themeName == 'dark' ? ThemeMode.dark : themeName == 'light' ? ThemeMode.light : ThemeMode.system;
         // App style (Settings → Appearance): 'apple' (default), 'glass' (warm frosted) or 'classic'
+        // ('glass' was removed — a saved 'glass' opens in the Apple style)
         final style = set is Map && set['uiStyle'] is String ? '${set['uiStyle']}' : 'apple';
-        final glass = style == 'glass';
-        final apple = style == 'apple';
+        const glass = false;
+        final apple = style != 'classic';
+        // Colour theme of the Apple style (Settings → Color Theme); 'ios' = system colours, follows Light / Dark / System
+        final themeId = set is Map && set['colorTheme'] is String ? '${set['colorTheme']}' : 'ios';
+        final th = apple ? kThemes[themeId] : null;
         return MaterialApp(
           title: AppConfig.appName,
           debugShowCheckedModeBanner: false,
           navigatorKey: rootNavKey,
           navigatorObservers: [countRouteObserver],
-          themeMode: glass ? ThemeMode.light : mode,
-          theme: buildTheme(Brightness.light, accentId, glass: glass, apple: apple),
-          darkTheme: buildTheme(Brightness.dark, accentId, glass: glass, apple: apple),
+          themeMode: th != null ? (th.dark ? ThemeMode.dark : ThemeMode.light) : mode,
+          theme: buildTheme(Brightness.light, accentId, glass: glass, apple: apple, themeId: themeId),
+          darkTheme: buildTheme(Brightness.dark, accentId, glass: glass, apple: apple, themeId: themeId),
           builder: (context, child) {
             final dark = Theme.of(context).brightness == Brightness.dark;
             return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -82,7 +87,10 @@ class _NavBarSafe extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    final buttons = MediaQuery.viewPaddingOf(context).bottom >= 32; // button bar ≈ 48dp, gesture handle ≈ 0–24dp
+    // Android 3-button bar only. iPhone's home-indicator area (34pt) is not a button bar: pages draw under it,
+    // otherwise a plain strip shows at the bottom of every screen (lock screen, sign-in…).
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final buttons = android && MediaQuery.viewPaddingOf(context).bottom >= 32; // button bar ≈ 48dp, gesture handle ≈ 0–24dp
     if (!buttons) return child;
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,

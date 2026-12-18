@@ -44,11 +44,18 @@ class _GlassCardState extends State<GlassCard> {
       margin: widget.margin,
       decoration: p.apple
           // Apple: plain grouped card — white (or #1C1C1E), 16pt corners, no border, barely-there shadow
+          // premium: 22pt continuous-feel corners, hairline rim that catches the light, soft layered shadow
           ? BoxDecoration(
               color: widget.gradient == null ? p.card : null,
               gradient: widget.gradient,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: dark ? null : [BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 10, offset: const Offset(0, 2))],
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: dark ? Colors.white.withOpacity(.06) : Colors.black.withOpacity(.035), width: .8),
+              boxShadow: dark
+                  ? null
+                  : [
+                      BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 2, offset: const Offset(0, 1)),
+                      BoxShadow(color: Colors.black.withOpacity(.05), blurRadius: 24, offset: const Offset(0, 10), spreadRadius: -8),
+                    ],
             )
           : p.glass
           // frosted glass: milky white, bright rim, soft warm shadow
@@ -71,7 +78,7 @@ class _GlassCardState extends State<GlassCard> {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(p.apple ? 16 : 24),
+          borderRadius: BorderRadius.circular(p.apple ? 22 : 24),
           onTapDown: onTap == null ? null : (_) => _press(true),
           onTapCancel: onTap == null ? null : () => _press(false),
           onTapUp: onTap == null ? null : (_) => _press(false),

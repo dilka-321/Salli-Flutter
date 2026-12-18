@@ -220,7 +220,7 @@ class _QuickTxScreenState extends State<QuickTxScreen> {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final top = Color.lerp(p.accent, Colors.black, .45)!;
+    final top = deepen(p.accent, .45);
     final Widget body = switch (step) {
       0 => _categoryStep(context),
       1 => _amountStep(context),

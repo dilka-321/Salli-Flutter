@@ -73,7 +73,7 @@ class _CardScreenState extends State<CardScreen> {
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(p.accent, Colors.black, .1)!, Color.lerp(p.accent, Colors.black, .55)!]),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [deepen(p.accent, .1), deepen(p.accent, .55)]),
             boxShadow: [BoxShadow(color: p.accent.withOpacity(.35), blurRadius: 30, offset: const Offset(0, 16), spreadRadius: -12)],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

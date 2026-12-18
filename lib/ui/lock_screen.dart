@@ -24,7 +24,7 @@ class _Brand extends StatelessWidget {
     final p = Palette.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(p.accent, Colors.black, .18)!, Color.lerp(p.accent, Colors.black, .55)!]),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [deepen(p.accent, .18), deepen(p.accent, .55)]),
       ),
       child: child,
     );

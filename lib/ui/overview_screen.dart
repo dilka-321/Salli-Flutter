@@ -80,7 +80,8 @@ class OverviewScreen extends StatelessWidget {
           icon: const Icon(Icons.ios_share_rounded),
           onPressed: () async {
             try {
-              await SharePlus.instance.share(ShareParams(text: text, subject: 'Financial Overview'));
+              final sz = MediaQuery.sizeOf(context);
+              await SharePlus.instance.share(ShareParams(text: text, subject: 'Financial Overview', sharePositionOrigin: Rect.fromLTWH(sz.width / 2 - 1, sz.height / 3, 2, 2))); // iPhone / iPad need an anchor
             } catch (_) {
               Clipboard.setData(ClipboardData(text: text));
               if (context.mounted) toast(context, 'Summary copied — paste it anywhere to share');
