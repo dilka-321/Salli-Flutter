@@ -432,7 +432,7 @@ ThemeData _appleTheme(ThemeData base, Palette p, bool dark) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.fg.withOpacity(dark ? .08 : .05))),
       textStyle: TextStyle(color: p.fg, fontSize: 16, letterSpacing: -.3),
     ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: p.accent, foregroundColor: p.accentInk, elevation: 4, highlightElevation: 2, shape: const CircleBorder()),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: p.accent, foregroundColor: p.accentInk, elevation: 4, highlightElevation: 2, shape: const StadiumBorder(), extendedPadding: const EdgeInsets.symmetric(horizontal: 22), extendedTextStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.3)), // pill: round FABs stay round, "New report" fits
     checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
     datePickerTheme: DatePickerThemeData(backgroundColor: dialogBg, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
     timePickerTheme: TimePickerThemeData(backgroundColor: dialogBg, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),

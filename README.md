@@ -10,7 +10,11 @@ This is the native rebuild of the Salli money manager. It signs in to **the same
 
 If a build turns red: open the failed step, copy the red error lines (or screenshot them) and send them to Claude to fix.
 
-## 2.6.0 (this version)
+## 2.6.1 (this version)
+- The **Done** bar above the keyboard is removed (tap anywhere outside a box to hide the keyboard; Save buttons still ride above the keyboard).
+- **Reports → New report** button shows in full again (pill shape instead of being cut into a circle).
+
+## 2.6.0
 - **Design only — no features or data changed.**
 - **Glass style removed.** Settings → App Style is now **Apple** or **Classic** (a saved Glass choice opens in Apple).
 - **Color Theme** (Settings → Appearance, Apple style): iOS Default (follows Light / Dark / System) plus five themes from the reference palettes:

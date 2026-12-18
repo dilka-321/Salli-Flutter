@@ -304,53 +304,16 @@ class CountUpMoney extends StatelessWidget {
 /// A page's bottom button bar (Save etc.) rides above the keyboard, like Add Expense, so it can always be reached.
 Widget? kbLift(Widget? w) => w == null ? null : Builder(builder: (c) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom), child: w));
 
-/// Keyboard helpers for every page:
-/// - a slim "Done" bar sits on top of any open keyboard (the iPhone number pad has no Done key), and pages make room for it;
-/// - tapping anywhere outside a text box hides the keyboard.
+/// Keyboard helper for every page: tapping anywhere outside a text box hides the keyboard.
 class KeyboardDone extends StatelessWidget {
   const KeyboardDone({super.key, required this.child});
   final Widget child;
-  static const _h = 42.0;
 
   static void hide() => FocusManager.instance.primaryFocus?.unfocus();
 
+  // (The "Done" bar above the keyboard was removed on request.) Tapping anywhere outside a text box hides the keyboard.
   @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final kb = mq.viewInsets.bottom;
-    final open = kb > 80;
-    final p = Palette.of(context);
-    return Stack(children: [
-      Positioned.fill(
-        child: MediaQuery(
-          data: open ? mq.copyWith(viewInsets: mq.viewInsets.copyWith(bottom: kb + _h)) : mq,
-          child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: hide, child: child),
-        ),
-      ),
-      if (open)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: kb,
-          height: _h,
-          child: Material(
-            color: p.card,
-            child: DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
-              child: Row(children: [
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: hide,
-                  icon: Icon(Icons.keyboard_hide_rounded, size: 18, color: p.accent),
-                  label: Text('Done', style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
-                ),
-                const SizedBox(width: 6),
-              ]),
-            ),
-          ),
-        ),
-    ]);
-  }
+  Widget build(BuildContext context) => GestureDetector(behavior: HitTestBehavior.translucent, onTap: hide, child: child);
 }
 
 /// Lets money figures replay their count-up when you come back to a page.
